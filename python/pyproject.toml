@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "alertmend"
-version = "0.1.0"
+version = "0.1.0b1"
 description = "Sends traces, logs and crashes from a Python app to AlertMend."
 readme = "README.md"
 license = "Apache-2.0"
@@ -12,9 +12,16 @@ license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.10"
 keywords = ["alertmend", "opentelemetry", "tracing", "logs", "apm"]
 classifiers = [
-    # PyPI refuses an upload with this one. Remove it to publish.
-    "Private :: Do Not Upload",
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Topic :: System :: Monitoring",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: POSIX",
     "Operating System :: MacOS",
 ]
@@ -67,6 +74,9 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://alertmend.io"
+Source = "https://github.com/alertmend/sdk"
+Issues = "https://github.com/alertmend/sdk/issues"
+Changelog = "https://github.com/alertmend/sdk/blob/main/CHANGELOG.md"
 
 [project.scripts]
 alertmend-run = "alertmend_run:main"

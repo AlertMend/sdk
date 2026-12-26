@@ -11,7 +11,18 @@ from collections.abc import Mapping
 from typing import Any
 
 __all__ = ["capture_error", "flush", "set_attributes", "started"]
-__version__ = "0.1.0"
+
+
+def _version() -> str:
+    try:
+        from importlib.metadata import version
+
+        return version("alertmend")
+    except Exception:  # run from a source folder that was never installed
+        return "0.0.0"
+
+
+__version__ = _version()
 
 
 def _warn(message: str) -> None:

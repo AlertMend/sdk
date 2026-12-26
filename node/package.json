@@ -1,10 +1,17 @@
 {
   "name": "@alertmend/node",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.1.0-beta.1",
   "description": "Sends traces, logs and crashes from a Node.js app to AlertMend.",
   "license": "Apache-2.0",
   "homepage": "https://alertmend.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alertmend/sdk.git",
+    "directory": "node"
+  },
+  "bugs": {
+    "url": "https://github.com/alertmend/sdk/issues"
+  },
   "keywords": [
     "alertmend",
     "opentelemetry",
@@ -13,7 +20,8 @@
     "apm"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   },
   "main": "./index.js",
   "types": "./index.d.ts",
