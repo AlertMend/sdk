@@ -35,19 +35,35 @@ function resourceAttributes(s) {
   };
 }
 
-/** Says once why data does not arrive; a wrong key or address is otherwise silent. */
-function reportFailures(exporter, what, url, warn) {
+const SAY_EVERY_MS = 5 * 60 * 1000;
+
+/**
+ * Says why data does not arrive, at most once every five minutes, and says when it arrives
+ * again. A wrong key or address is otherwise silent, and a blip at start-up must not hide a
+ * later problem.
+ */
+function reportFailures(exporter, what, url, warn, now = Date.now) {
   const send = exporter.export.bind(exporter);
-  let said = false;
+  let saidAt = -Infinity;
+  let failing = false;
   exporter.export = (items, done) => send(items, (result) => {
-    if (result && result.code !== 0 && !said) {
-      said = true;
-      const code = result.error && result.error.code;
-      const why = code === 401 || code === 403
-        ? `AlertMend did not accept the key (${code}). Check ALERTMEND_KEY.`
-        : `${(result.error && result.error.message) || 'no answer'}${code ? ` (${code})` : ''}. Check that ${url} can be reached.`;
-      warn(`Could not send ${what}: ${why}`);
-    }
+    try {
+      if (result && result.code !== 0) {
+        failing = true;
+        if (now() - saidAt >= SAY_EVERY_MS) {
+          saidAt = now();
+          const code = result.error && result.error.code;
+          const why = code === 401 || code === 403
+            ? `AlertMend did not accept the key (${code}). Check ALERTMEND_KEY.`
+            : `${(result.error && result.error.message) || 'no answer'}${code ? ` (${code})` : ''}. Check that ${url} can be reached.`;
+          warn(`Could not send ${what}: ${why}`);
+        }
+      } else if (failing) {
+        failing = false;
+        saidAt = -Infinity;
+        warn(`Sending ${what} again.`);
+      }
+    } catch (_e) { /* saying it must never stop the export */ }
     done(result);
   });
   return exporter;
@@ -123,4 +139,4 @@ function start(s, warn) {
   };
 }
 
-module.exports = { start };
+module.exports = { start, reportFailures };

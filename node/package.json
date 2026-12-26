@@ -38,7 +38,7 @@
   },
   "scripts": {
     "pretest": "node test/link.js",
-    "test": "node --test --test-concurrency=1 test/settings.test.js test/connect-steps.test.js test/crash-env.test.js test/apps.test.js"
+    "test": "node --test --test-concurrency=1 test/settings.test.js test/connect-steps.test.js test/crash-env.test.js test/report-failures.test.js test/apps.test.js"
   },
   "dependencies": {
     "@opentelemetry/api": "1.9.1",
