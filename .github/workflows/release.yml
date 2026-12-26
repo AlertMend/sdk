@@ -2,6 +2,10 @@ name: Release
 
 # Push a tag such as v0.1.0-beta.1 to publish both packages. Versions must already match the tag:
 # node/package.json "0.1.0-beta.1" and python/pyproject.toml "0.1.0b1".
+#
+# npm lets you add a trusted publisher only to a package that already exists, so the very first
+# @alertmend/node version is published by hand (see RELEASING.md). This job skips a version that is
+# already on npm, so the first tag still publishes the Python package.
 on:
   push:
     tags: ["v*"]
@@ -36,6 +40,10 @@ jobs:
       - name: Publish
         run: |
           VERSION=$(node -p "require('./package.json').version")
+          if npm view "@alertmend/node@$VERSION" version >/dev/null 2>&1; then
+            echo "@alertmend/node@$VERSION is already on npm, skipping."
+            exit 0
+          fi
           case "$VERSION" in *-*) TAG=beta ;; *) TAG=latest ;; esac
           npm publish --tag "$TAG"
 
