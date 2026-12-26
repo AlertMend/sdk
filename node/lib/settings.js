@@ -16,6 +16,10 @@ function isOff(v) {
   return /^(false|0|off|no)$/i.test(clean(v));
 }
 
+function isOn(v) {
+  return /^(true|1|on|yes)$/i.test(clean(v));
+}
+
 /** http(s) base address without a trailing slash or a /v1/traces style path; '' when unusable. */
 function baseUrl(v) {
   const raw = clean(v);
@@ -57,6 +61,16 @@ function appPackage(start) {
   return { name: '', version: '' };
 }
 
+/** Loopback only: a key sent over plain http to any other host can be read on the way. */
+function isLocal(url) {
+  try {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    return host === 'localhost' || host.endsWith('.localhost') || host === '::1' || /^127\.\d+\.\d+\.\d+$/.test(host);
+  } catch (_e) {
+    return false;
+  }
+}
+
 function nodeSupported(version) {
   const [major, minor] = String(version || '').split('.').map(Number);
   if (major === 18) return minor >= 19;
@@ -94,8 +108,12 @@ function readSettings(env, opts) {
     headers.Authorization = `Bearer ${key}`;
   }
   // An OTEL_* address may well be a collector that needs no key; AlertMend's own always does.
-  if (name === 'ALERTMEND_URL' && !Object.keys(headers).some((h) => h.toLowerCase() === 'authorization')) {
+  const hasKey = Object.keys(headers).some((h) => h.toLowerCase() === 'authorization');
+  if (name === 'ALERTMEND_URL' && !hasKey) {
     return { ok: false, reason: 'ALERTMEND_KEY is not set.' };
+  }
+  if (hasKey && url.startsWith('http:') && !isLocal(url) && !isOn(env.ALERTMEND_ALLOW_INSECURE)) {
+    return { ok: false, reason: `${name} uses http, which would send the key unencrypted. Use https, or set ALERTMEND_ALLOW_INSECURE=true if this network is trusted.` };
   }
 
   // The agent already collects what the app prints, so logs sent from here as well would be
@@ -125,4 +143,4 @@ function readSettings(env, opts) {
   };
 }
 
-module.exports = { readSettings, baseUrl, appPackage, nodeSupported };
+module.exports = { readSettings, baseUrl, appPackage, nodeSupported, isLocal };

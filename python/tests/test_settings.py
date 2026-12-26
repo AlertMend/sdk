@@ -94,3 +94,13 @@ def test_the_same_settings_as_the_node_module():
     folder = Path(__file__).parents[2]
     names = [{w.strip("`") for w in (folder / f / "README.md").read_text().split() if w.startswith("`ALERTMEND_")} for f in ("node", "python")]
     assert names[0] == names[1]
+
+
+def test_a_key_is_never_sent_over_plain_http_except_locally_or_when_allowed():
+    s = read({"ALERTMEND_URL": "http://gw.example.com", "ALERTMEND_KEY": "k1"})
+    assert not s.ok and "ALERTMEND_URL uses http" in s.reason and "k1" not in s.reason
+    assert "OTEL_EXPORTER_OTLP_ENDPOINT uses http" in read({"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318", "OTEL_EXPORTER_OTLP_HEADERS": "Authorization=Bearer k1"}).reason
+    for url in ("http://localhost:4318", "http://127.0.0.1:4318", "http://[::1]:4318", "http://otel.localhost"):
+        assert read({"ALERTMEND_URL": url, "ALERTMEND_KEY": "k1"}).ok, url
+    assert read({"ALERTMEND_URL": "http://gw.example.com", "ALERTMEND_KEY": "k1", "ALERTMEND_ALLOW_INSECURE": "true"}).ok
+    assert read({"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318"}).ok

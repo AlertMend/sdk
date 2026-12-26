@@ -100,3 +100,17 @@ test('every library in the list can be loaded and is a pinned dependency', () =>
   for (const n of names) assert.match(deps[`@opentelemetry/instrumentation-${n}`] || '', /^\d+\.\d+\.\d+$/, n);
   for (const [n, v] of Object.entries(deps)) assert.match(v, /^\d/, `${n} must be an exact version`);
 });
+
+test('a key is never sent over plain http, except to this machine or when allowed', () => {
+  const r = read({ ALERTMEND_URL: 'http://gw.example.com', ALERTMEND_KEY: 'k1' });
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /ALERTMEND_URL uses http/);
+  assert.doesNotMatch(r.reason, /k1/);
+  assert.match(read({ OTEL_EXPORTER_OTLP_ENDPOINT: 'http://collector:4318', OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Bearer k1' }).reason, /OTEL_EXPORTER_OTLP_ENDPOINT uses http/);
+  for (const url of ['http://localhost:4318', 'http://127.0.0.1:4318', 'http://[::1]:4318', 'http://otel.localhost']) {
+    assert.equal(read({ ALERTMEND_URL: url, ALERTMEND_KEY: 'k1' }).ok, true, url);
+  }
+  assert.equal(read({ ALERTMEND_URL: 'http://gw.example.com', ALERTMEND_KEY: 'k1', ALERTMEND_ALLOW_INSECURE: 'true' }).ok, true);
+  // No key, nothing to protect: a plain collector stays fine.
+  assert.equal(read({ OTEL_EXPORTER_OTLP_ENDPOINT: 'http://collector:4318' }).ok, true);
+});

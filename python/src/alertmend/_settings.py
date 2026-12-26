@@ -35,6 +35,16 @@ def _off(value: str) -> bool:
     return value.lower() in ("false", "0", "off", "no")
 
 
+def _on(value: str) -> bool:
+    return value.lower() in ("true", "1", "on", "yes")
+
+
+def is_local(url: str) -> bool:
+    """Loopback only: a key sent over plain http to any other host can be read on the way."""
+    host = (urlsplit(url).hostname or "").lower()
+    return host == "localhost" or host.endswith(".localhost") or host == "::1" or re.fullmatch(r"127\.\d+\.\d+\.\d+", host) is not None
+
+
 def base_url(value: str) -> str:
     """http(s) base address without a trailing slash or a /v1/traces style path; '' when unusable."""
     try:
@@ -116,8 +126,11 @@ def read_settings(env: Mapping[str, str] | None = None, app_dir: Path | None = N
         headers = {k: v for k, v in headers.items() if k.lower() != "authorization"}
         headers["Authorization"] = f"Bearer {key}"
     # An OTEL_* address may well be a collector that needs no key; AlertMend's own always does.
-    if name == "ALERTMEND_URL" and not any(h.lower() == "authorization" for h in headers):
+    has_key = any(h.lower() == "authorization" for h in headers)
+    if name == "ALERTMEND_URL" and not has_key:
         return Settings(ok=False, reason="ALERTMEND_KEY is not set.")
+    if has_key and url.startswith("http:") and not is_local(url) and not _on(get("ALERTMEND_ALLOW_INSECURE")):
+        return Settings(ok=False, reason=f"{name} uses http, which would send the key unencrypted. Use https, or set ALERTMEND_ALLOW_INSECURE=true if this network is trusted.")
 
     # The agent already collects what the app prints, so logs sent from here as well would be stored twice.
     wanted = get("ALERTMEND_SEND").lower()

@@ -56,6 +56,7 @@ aio-pika), boto3 and OpenAI. SQLAlchemy and the Django ORM are covered by the da
 | `ALERTMEND_AGENT_URL` | Send through the AlertMend agent instead, such as `http://localhost:4318`. No key needed. Logs are off unless `ALERTMEND_SEND` asks for them, because the agent already collects them | |
 | `ALERTMEND_ENABLED` | `false` turns everything off | on |
 | `ALERTMEND_DEBUG` | `true` prints what it is doing | off |
+| `ALERTMEND_ALLOW_INSECURE` | `true` lets the key go over plain `http` to a host other than this machine. Only for a trusted private network | off |
 
 OpenTelemetry's own settings (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`,
 `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_TRACES_EXPORTER`, `OTEL_LOGS_EXPORTER`) work
