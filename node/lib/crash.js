@@ -12,6 +12,21 @@ const { SeverityNumber } = require('@opentelemetry/api-logs');
 const { errorAttributes } = require('./console-logs');
 
 const WAIT_MS = 3000;
+// What the sender needs to reach AlertMend from a locked-down network, and nothing else: no
+// NODE_OPTIONS, so the child cannot load this package again.
+const NETWORK_ENV = [
+  'HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'NO_PROXY', 'no_proxy',
+  'NODE_EXTRA_CA_CERTS', 'NODE_USE_ENV_PROXY', 'NODE_USE_SYSTEM_CA', 'SSL_CERT_FILE', 'SSL_CERT_DIR',
+  'SystemRoot', 'SYSTEMROOT', 'PATH', 'TMPDIR', 'TEMP', 'TMP',
+];
+
+function networkEnv(env) {
+  const out = {};
+  for (const name of NETWORK_ENV) if (typeof env[name] === 'string') out[name] = env[name];
+  // Node 22.21, 24.5 and later then send through the proxy; older versions ignore it.
+  if (out.HTTPS_PROXY || out.https_proxy || out.HTTP_PROXY || out.http_proxy) out.NODE_USE_ENV_PROXY = out.NODE_USE_ENV_PROXY || '1';
+  return out;
+}
 // The newest ones, so a full queue cannot outlast WAIT_MS.
 const MAX_ITEMS = 4096;
 
@@ -41,10 +56,9 @@ function watchCrashes({ headers, logger, queues }) {
         body: Buffer.from(q.serialize(q.processor[q.field].slice(-MAX_ITEMS))).toString('base64'),
       }));
       const sent = spawnSync(process.execPath, [path.join(__dirname, 'crash-send.js')], {
-        // Through stdin, so the key is never in a process list. No NODE_OPTIONS: the child must
-        // not load this package again.
+        // Through stdin, so the key is never in a process list.
         input: JSON.stringify({ headers, posts }),
-        env: {},
+        env: networkEnv(process.env),
         stdio: ['pipe', 'ignore', 'ignore'],
         timeout: WAIT_MS,
         windowsHide: true,
@@ -56,4 +70,4 @@ function watchCrashes({ headers, logger, queues }) {
   process.on('uncaughtExceptionMonitor', onCrash);
 }
 
-module.exports = { watchCrashes };
+module.exports = { watchCrashes, networkEnv };
