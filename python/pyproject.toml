@@ -1,0 +1,96 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "alertmend"
+version = "0.1.0"
+description = "Sends traces, logs and crashes from a Python app to AlertMend."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+keywords = ["alertmend", "opentelemetry", "tracing", "logs", "apm"]
+classifiers = [
+    # PyPI refuses an upload with this one. Remove it to publish.
+    "Private :: Do Not Upload",
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX",
+    "Operating System :: MacOS",
+]
+# Ranges, not exact versions: a Python app has one copy of each package, shared with everything else in it.
+dependencies = [
+    "certifi",
+    "tomli>=2; python_version < '3.11'",
+    "wrapt>=1.15",
+    "opentelemetry-api>=1.41,<2",
+    "opentelemetry-sdk>=1.41,<2",
+    "opentelemetry-instrumentation>=0.62b0,<1",
+    "opentelemetry-instrumentation-aio-pika>=0.62b0,<1",
+    "opentelemetry-instrumentation-aiohttp-client>=0.62b0,<1",
+    "opentelemetry-instrumentation-aiohttp-server>=0.62b0,<1",
+    "opentelemetry-instrumentation-aiokafka>=0.62b0,<1",
+    "opentelemetry-instrumentation-asyncpg>=0.62b0,<1",
+    "opentelemetry-instrumentation-botocore>=0.62b0,<1",
+    "opentelemetry-instrumentation-cassandra>=0.62b0,<1",
+    "opentelemetry-instrumentation-celery>=0.62b0,<1",
+    "opentelemetry-instrumentation-confluent-kafka>=0.62b0,<1",
+    "opentelemetry-instrumentation-django>=0.62b0,<1",
+    "opentelemetry-instrumentation-falcon>=0.62b0,<1",
+    "opentelemetry-instrumentation-fastapi>=0.62b0,<1",
+    "opentelemetry-instrumentation-flask>=0.62b0,<1",
+    "opentelemetry-instrumentation-grpc>=0.62b0,<1",
+    "opentelemetry-instrumentation-httpx>=0.62b0,<1",
+    "opentelemetry-instrumentation-kafka-python>=0.62b0,<1",
+    "opentelemetry-instrumentation-mysql>=0.62b0,<1",
+    "opentelemetry-instrumentation-mysqlclient>=0.62b0,<1",
+    "opentelemetry-instrumentation-openai-v2>=2.3b0,<3",
+    # The OpenAI package above cannot be loaded with a newer one.
+    "opentelemetry-util-genai>=0.4b0,<1.2b0",
+    "opentelemetry-instrumentation-pika>=0.62b0,<1",
+    "opentelemetry-instrumentation-psycopg>=0.62b0,<1",
+    "opentelemetry-instrumentation-psycopg2>=0.62b0,<1",
+    "opentelemetry-instrumentation-pymemcache>=0.62b0,<1",
+    "opentelemetry-instrumentation-pymongo>=0.62b0,<1",
+    "opentelemetry-instrumentation-pymssql>=0.62b0,<1",
+    "opentelemetry-instrumentation-pymysql>=0.62b0,<1",
+    "opentelemetry-instrumentation-pyramid>=0.62b0,<1",
+    "opentelemetry-instrumentation-redis>=0.62b0,<1",
+    "opentelemetry-instrumentation-requests>=0.62b0,<1",
+    "opentelemetry-instrumentation-sqlite3>=0.62b0,<1",
+    "opentelemetry-instrumentation-starlette>=0.62b0,<1",
+    "opentelemetry-instrumentation-threading>=0.62b0,<1",
+    "opentelemetry-instrumentation-tornado>=0.62b0,<1",
+    "opentelemetry-instrumentation-urllib>=0.62b0,<1",
+    "opentelemetry-instrumentation-urllib3>=0.62b0,<1",
+]
+
+[project.urls]
+Homepage = "https://alertmend.io"
+
+[project.scripts]
+alertmend-run = "alertmend_run:main"
+
+[dependency-groups]
+test = [
+    "pytest>=8", "pytest-xdist", "aiosqlite", "fastapi", "flask", "django", "uvicorn", "uvicorn-worker", "gunicorn", "requests", "httpx", "loguru", "celery", "sqlalchemy",
+    "opentelemetry-exporter-otlp-proto-common",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/alertmend"]
+only-include = ["src/alertmend", "src/alertmend_run.py"]
+sources = ["src"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE", "NOTICE"]
+
+[tool.ruff]
+line-length = 250
+
+[tool.ruff.lint]
+# Catching everything and going on is the point: this must never break the app it is loaded into.
+ignore = ["BLE001", "S110"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
