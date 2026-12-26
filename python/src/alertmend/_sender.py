@@ -18,6 +18,10 @@ from typing import Any
 TIMEOUT = 10.0
 RETRY = (429, 500, 502, 503, 504)
 WAITS = (1, 2, 4, 8)
+#: A problem is said again at most this often, so an early blip does not hide a later one.
+SAY_EVERY = 300.0
+#: The longest Retry-After that is honoured; longer ones wait this long.
+MAX_RETRY_AFTER = 60.0
 
 
 def _native_start() -> Callable[..., Any]:
@@ -32,6 +36,31 @@ def _native_start() -> Callable[..., Any]:
 
 # As this process had it before anything could replace it.
 _start_thread = _native_start()
+
+
+def _native_lock() -> Any:
+    monkey = sys.modules.get("gevent.monkey")
+    if monkey is not None:
+        return monkey.get_original("_thread", "allocate_lock")()
+    import _thread
+
+    return _thread.allocate_lock()
+
+
+def _retry_after(value: str | None) -> float | None:
+    """Seconds from a Retry-After header: a number, or an HTTP date."""
+    if not value:
+        return None
+    try:
+        return max(0.0, min(float(value), MAX_RETRY_AFTER))
+    except ValueError:
+        pass
+    try:
+        from email.utils import parsedate_to_datetime
+
+        return max(0.0, min(parsedate_to_datetime(value).timestamp() - time.time(), MAX_RETRY_AFTER))
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 
 def _opener() -> Any:
@@ -65,7 +94,9 @@ class Sender:
         self._warn = warn
         self._delay, self._batch, self._limit = delay, batch, limit
         self._http: Any = None
-        self._said = False
+        self._said_at: dict[str, float] = {}
+        self._failing = False
+        self._dropped = 0
         self._reset()
 
     def _reset(self) -> None:
@@ -77,6 +108,8 @@ class Sender:
         self._hurried = False
         self._running = False
         self._deadline: float | None = None
+        # Only ever tried without waiting, so a request, a signal handler or gevent never blocks on it.
+        self._starting = _native_lock()
 
     def after_fork(self) -> None:
         """In a forked child: the waiting items are the parent's to send, and its thread is not here."""
@@ -85,6 +118,7 @@ class Sender:
 
     def put(self, item: Any) -> None:
         if len(self._items) >= self._limit:
+            self._dropped += 1  # said from the sender's thread, never from here
             return
         self._items.append(item)
         if not self._asked:
@@ -99,12 +133,21 @@ class Sender:
     def _ensure_thread(self) -> bool:
         if self._running:
             return True
-        self._running = True
+        # Two threads logging at the same moment must not start two senders. The one that loses
+        # goes on: its item is in the list, and the winner's thread sends it.
+        if not self._starting.acquire(False):
+            return True
         try:
-            _start_thread(self._run, (self._work,))
-        except RuntimeError:  # the interpreter is ending; flush() sends from its own thread
-            self._running = False
-        return self._running
+            if self._running:
+                return True
+            self._running = True
+            try:
+                _start_thread(self._run, (self._work,))
+            except RuntimeError:  # the interpreter is ending; flush() sends from its own thread
+                self._running = False
+            return self._running
+        finally:
+            self._starting.release()
 
     def _run(self, work: SimpleQueue) -> None:
         _not_recorded()
@@ -144,6 +187,9 @@ class Sender:
             self._deadline = None
 
     def _send_waiting(self) -> None:
+        if self._dropped:
+            dropped, self._dropped = self._dropped, 0
+            self._say(f"{dropped} dropped because {self._limit} were already waiting. The app produces more than can be sent.", kind="dropped")
         for _ in range(len(self._items) // self._batch + 1):
             batch: list[Any] = []
             while self._items and len(batch) < self._batch:
@@ -172,12 +218,19 @@ class Sender:
             try:
                 with self._http.open(urllib.request.Request(self._url, body, self._headers), timeout=min(TIMEOUT, left)) as r:
                     r.read()
+                if self._failing:
+                    self._failing = False
+                    self._said_at.pop("failed", None)
+                    self._warn(f"Sending {self.what} again.")
                 return True
             except urllib.error.HTTPError as e:
                 with e:
                     code, why = e.code, str(e.reason)
+                    asked = _retry_after(e.headers.get("Retry-After") if e.headers else None) if code in (429, 503) else None
             except Exception as e:  # no connection, a timeout, a wrong certificate
                 code, why = 0, str(getattr(e, "reason", "") or e or type(e).__name__)
+                asked = None
+            self._failing = True
             if code in (401, 403):
                 self._say(f"AlertMend did not accept the key ({code}). Check ALERTMEND_KEY.")
                 return False
@@ -186,16 +239,17 @@ class Sender:
             if (code and code not in RETRY) or wait is None or self._deadline is not None:
                 return False
             try:
-                self._hurry.get(timeout=wait)
+                self._hurry.get(timeout=wait if asked is None else asked)
             except Empty:
                 pass
         return False
 
-    def _say(self, why: str) -> None:
-        """Says once why data does not arrive; a wrong key or address is otherwise silent."""
-        if not self._said:
-            self._said = True
-            self._warn(f"Could not send {self.what}: {why}")
+    def _say(self, why: str, kind: str = "failed") -> None:
+        """Says why data does not arrive, at most once every SAY_EVERY seconds for each kind of problem."""
+        now = time.monotonic()
+        if now - self._said_at.get(kind, -SAY_EVERY) >= SAY_EVERY:
+            self._said_at[kind] = now
+            self._warn(f"Could not send {self.what}: {why}" if kind == "failed" else f"{self.what.capitalize()}: {why}")
 
 
 def _not_recorded() -> None:

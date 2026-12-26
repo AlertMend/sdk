@@ -4,7 +4,8 @@ import json
 import os
 import time
 
-from alertmend._sender import Sender
+from alertmend import _sender
+from alertmend._sender import Sender, _retry_after
 from receiver import Receiver
 
 
@@ -51,7 +52,9 @@ def test_tries_again_when_the_gateway_is_busy():
     s.put("a")
     wait(lambda: r.lines("a"))
     assert len(r.paths) == 2
-    assert len(said) == 1
+    wait(lambda: len(said) == 2)
+    assert said[0].startswith("Could not send logs: Service Unavailable (503)")
+    assert said[1] == "Sending logs again."
     r.close()
 
 
@@ -61,6 +64,7 @@ def test_a_full_list_drops_the_newest_and_keeps_the_app_going():
     for i in range(50):
         s.put(str(i))
     assert len(s._items) == 20
+    assert s._dropped == 30
     began = time.monotonic()
     assert not s.flush(1)
     assert time.monotonic() - began < 1.5
@@ -101,3 +105,58 @@ def test_a_forked_child_sends_its_own_and_not_the_parents():
     assert s.flush(5)
     assert sorted(x.body for x in r.logs) == ["child", "parent"]
     r.close()
+
+
+def test_a_full_list_is_said_with_its_count_from_the_sending_thread():
+    r, said = Receiver(), []
+    s = make(r.url, said, limit=5, delay=60, batch=100)
+    for i in range(8):
+        s.put(str(i))
+    assert said == []  # never from the app's own thread
+    assert s.flush(5)
+    assert any("3 dropped because 5 were already waiting" in x for x in said)
+    r.close()
+
+
+def test_retry_after_is_honoured_up_to_a_limit():
+    assert _retry_after("2") == 2.0
+    assert _retry_after("3600") == _sender.MAX_RETRY_AFTER
+    assert _retry_after("-5") == 0.0
+    assert _retry_after("soon") is None
+    assert _retry_after(None) is None
+    r, said = Receiver(fail_first=1, retry_after="0"), []
+    s = make(r.url, said)
+    began = time.monotonic()
+    s.put("a")
+    wait(lambda: r.lines("a"))
+    assert time.monotonic() - began < 0.9  # the 1 s default wait was replaced by the server's 0
+    r.close()
+
+
+def test_the_same_problem_is_said_again_only_after_a_while(monkeypatch):
+    said = []
+    s = make("http://127.0.0.1:9", said)
+    clock = [1000.0]
+    monkeypatch.setattr(_sender.time, "monotonic", lambda: clock[0])
+    s._say("down")
+    s._say("down")
+    clock[0] += _sender.SAY_EVERY
+    s._say("still down")
+    assert said == ["Could not send logs: down", "Could not send logs: still down"]
+
+
+def test_a_second_thread_never_starts_a_second_sender(monkeypatch):
+    started = []
+    monkeypatch.setattr(_sender, "_start_thread", lambda f, a: started.append(1))
+    s = make("http://127.0.0.1:9", [])
+    # Another thread is in the middle of starting the sender: this one must not start one too,
+    # and must not wait for it either.
+    assert s._starting.acquire(False)
+    began = time.monotonic()
+    assert s._ensure_thread()
+    assert time.monotonic() - began < 0.1
+    assert started == []
+    s._starting.release()
+    assert s._ensure_thread()
+    assert s._ensure_thread()
+    assert started == [1]

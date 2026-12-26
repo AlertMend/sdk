@@ -21,7 +21,7 @@ def _attributes(items):
 
 
 class Receiver:
-    def __init__(self, status=200, delay=0.0, fail_first=0):
+    def __init__(self, status=200, delay=0.0, fail_first=0, retry_after=None):
         self.spans, self.logs, self.keys, self.paths = [], [], set(), []
         me = self
 
@@ -36,6 +36,8 @@ class Receiver:
                     me.read(self.path, json.loads(gzip.decompress(body)))
                 try:
                     self.send_response(code)
+                    if code != 200 and retry_after is not None:
+                        self.send_header("Retry-After", retry_after)
                     self.send_header("content-length", "0")
                     self.end_headers()
                 except OSError:
