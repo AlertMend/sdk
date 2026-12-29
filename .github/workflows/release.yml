@@ -1,11 +1,9 @@
 name: Release
 
-# Push a tag such as v0.1.0-beta.1 to publish both packages. Versions must already match the tag:
-# node/package.json "0.1.0-beta.1" and python/pyproject.toml "0.1.0b1".
+# Push a tag such as v0.1.0 to publish both packages. Versions must already match the tag:
+# node/package.json "0.1.0" and python/pyproject.toml "0.1.0". A beta is "0.2.0-beta.1" and "0.2.0b1".
 #
-# npm lets you add a trusted publisher only to a package that already exists, so the very first
-# @alertmend/node version is published by hand (see RELEASING.md). This job skips a version that is
-# already on npm, so the first tag still publishes the Python package.
+# A version that is already on npm, for example one published by hand, is skipped there.
 on:
   push:
     tags: ['v*']

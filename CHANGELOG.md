@@ -5,9 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.1.0-beta.1] - 2026-12-29
+## [0.1.0] - 2026-12-29
 
-First beta: `@alertmend/node` 0.1.0-beta.1 and `alertmend` 0.1.0b1.
+First release of `@alertmend/node` and `alertmend`. `@alertmend/node` 0.1.0-beta.1 was a trial of the same code.
 
 ### Added
 
@@ -32,4 +32,4 @@ First beta: `@alertmend/node` 0.1.0-beta.1 and `alertmend` 0.1.0b1.
 - Windows is not tested yet.
 
 [Unreleased]: https://github.com/AlertMend/sdk/commits/main
-[0.1.0-beta.1]: https://github.com/AlertMend/sdk/releases/tag/v0.1.0-beta.1
+[0.1.0]: https://github.com/AlertMend/sdk/releases/tag/v0.1.0

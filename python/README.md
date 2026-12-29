@@ -3,7 +3,7 @@
 Sends traces, logs and crashes from a Python app to AlertMend. No code changes needed.
 Built on OpenTelemetry. Needs Python 3.10 or later. Tested on Linux and macOS, not on Windows yet.
 
-> **Beta.** Settings and behaviour may still change before 1.0. See the [changelog](https://github.com/AlertMend/sdk/blob/main/CHANGELOG.md).
+> Settings and behaviour may still change before 1.0. See the [changelog](https://github.com/AlertMend/sdk/blob/main/CHANGELOG.md).
 
 ## Set up
 
