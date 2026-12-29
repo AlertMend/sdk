@@ -6,11 +6,11 @@
   "homepage": "https://alertmend.io",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/alertmend/sdk.git",
+    "url": "git+https://github.com/AlertMend/sdk.git",
     "directory": "node"
   },
   "bugs": {
-    "url": "https://github.com/alertmend/sdk/issues"
+    "url": "https://github.com/AlertMend/sdk/issues"
   },
   "keywords": [
     "alertmend",

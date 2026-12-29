@@ -74,9 +74,9 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://alertmend.io"
-Source = "https://github.com/alertmend/sdk"
-Issues = "https://github.com/alertmend/sdk/issues"
-Changelog = "https://github.com/alertmend/sdk/blob/main/CHANGELOG.md"
+Source = "https://github.com/AlertMend/sdk"
+Issues = "https://github.com/AlertMend/sdk/issues"
+Changelog = "https://github.com/AlertMend/sdk/blob/main/CHANGELOG.md"
 
 [project.scripts]
 alertmend-run = "alertmend_run:main"

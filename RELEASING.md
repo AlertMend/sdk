@@ -4,7 +4,7 @@ Both packages are published from GitHub Actions (`.github/workflows/release.yml`
 
 ## One-time setup
 
-1. **PyPI:** in your account, add a *pending publisher* for project `alertmend`: owner `alertmend`, repository `sdk`, workflow `release.yml`, environment `release`.
+1. **PyPI:** in your account, add a *pending publisher* for project `alertmend`: owner `AlertMend`, repository `sdk`, workflow `release.yml`, environment `release`.
 2. **GitHub:** create the environment `release` in the repository settings (add yourself as a required reviewer if you want to approve each release).
 3. **npm:** create the organisation `alertmend` and turn on 2FA. npm only accepts a trusted publisher for a package that already exists, so publish the first version by hand:
 
@@ -16,7 +16,7 @@ Both packages are published from GitHub Actions (`.github/workflows/release.yml`
    Then connect the package to the workflow (npm 11.10 or later):
 
    ```
-   npm trust github @alertmend/node --file release.yml --repo alertmend/sdk --env release --allow-publish
+   npm trust github @alertmend/node --file release.yml --repo AlertMend/sdk --env release --allow-publish
    ```
 
    The first CI publish must happen within 2 days of adding the trusted publisher, or it expires and must be added again.
