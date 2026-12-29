@@ -1,0 +1,15 @@
+name: Feature request
+description: Something the SDK should do or record
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: A library to record, a setting, or something else.

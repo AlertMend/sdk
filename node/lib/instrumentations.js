@@ -1,8 +1,7 @@
 'use strict';
-// The libraries that are recorded. Listed one by one instead of OpenTelemetry's
-// auto-instrumentations-node bundle, which doubles the install (74 MB against 38 MB) with parts
-// that are not used here, such as Google Cloud detection and gRPC, and also records file reads,
-// DNS lookups and sockets: many spans, none of which says anything about a request.
+// The libraries that are recorded. Listed one by one instead of depending on
+// @opentelemetry/auto-instrumentations-node, to keep the install small and to leave out file reads, DNS
+// lookups and sockets: many spans that say little about a request.
 
 const LOGGERS = {
   winston: 'WinstonInstrumentation',
@@ -43,6 +42,9 @@ const LIBRARIES = {
   openai: 'OpenAIInstrumentation',
 };
 
+/** Extended here; see the file. */
+const OWN = { openai: './openai' };
+
 const OPTIONS = {
   // Express runs these two on every request itself; a span for each doubles the data.
   express: { ignoreLayers: ['middleware - query', 'middleware - expressInit'] },
@@ -53,7 +55,7 @@ function instrumentations(traces, onError) {
   const out = [];
   for (const [name, cls] of Object.entries(traces ? { ...LIBRARIES, ...LOGGERS } : LOGGERS)) {
     try {
-      out.push(new (require(`@opentelemetry/instrumentation-${name}`)[cls])(OPTIONS[name]));
+      out.push(new (require(OWN[name] || `@opentelemetry/instrumentation-${name}`)[cls])(OPTIONS[name]));
     } catch (e) {
       onError(`${name} is not recorded: ${e.message}`);
     }

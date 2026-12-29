@@ -85,7 +85,18 @@ def _opener() -> Any:
 class Sender:
     """Sends one kind of data: 'traces' or 'logs'."""
 
-    def __init__(self, what: str, url: str, headers: dict[str, str], encode: Callable[[Sequence[Any]], bytes], warn: Callable[[str], None], *, delay: float, batch: int, limit: int = 16384):
+    def __init__(
+        self,
+        what: str,
+        url: str,
+        headers: dict[str, str],
+        encode: Callable[[Sequence[Any]], bytes],
+        warn: Callable[[str], None],
+        *,
+        delay: float,
+        batch: int,
+        limit: int = 16384,
+    ):
         self.what = what
         self._base = url
         self._url = f"{url}/v1/{what}"
@@ -107,9 +118,17 @@ class Sender:
         self._asked = False
         self._hurried = False
         self._running = False
+        self._loading = False
         self._deadline: float | None = None
         # Only ever tried without waiting, so a request, a signal handler or gevent never blocks on it.
         self._starting = _native_lock()
+
+    def before_fork(self) -> None:
+        """Waits for the thread if it is loading modules, which it does once. The child would copy the lock of
+        such a module, and wait for it forever. Odoo and gunicorn fork each of their workers."""
+        end = time.monotonic() + 2
+        while self._loading and time.monotonic() < end:
+            time.sleep(0.001)
 
     def after_fork(self) -> None:
         """In a forked child: the waiting items are the parent's to send, and its thread is not here."""
@@ -189,7 +208,11 @@ class Sender:
     def _send_waiting(self) -> None:
         if self._dropped:
             dropped, self._dropped = self._dropped, 0
-            self._say(f"{dropped} dropped because {self._limit} were already waiting. The app produces more than can be sent.", kind="dropped")
+            self._say(
+                f"{dropped} dropped because {self._limit} were already waiting. "
+                "The app produces more than can be sent.",
+                kind="dropped",
+            )
         for _ in range(len(self._items) // self._batch + 1):
             batch: list[Any] = []
             while self._items and len(batch) < self._batch:
@@ -206,17 +229,23 @@ class Sender:
                 return
 
     def _post(self, body: bytes) -> bool:
-        import urllib.error
-        import urllib.request
+        self._loading = self._http is None
+        try:
+            import urllib.error
+            import urllib.request
 
-        if self._http is None:
-            self._http = _opener()
+            if self._http is None:
+                self._http = _opener()
+        finally:
+            self._loading = False
         for wait in (*WAITS, None):
             left = TIMEOUT if self._deadline is None else self._deadline - time.monotonic()
             if left <= 0:
                 return False
             try:
-                with self._http.open(urllib.request.Request(self._url, body, self._headers), timeout=min(TIMEOUT, left)) as r:
+                with self._http.open(
+                    urllib.request.Request(self._url, body, self._headers), timeout=min(TIMEOUT, left)
+                ) as r:
                     r.read()
                 if self._failing:
                     self._failing = False
@@ -226,7 +255,11 @@ class Sender:
             except urllib.error.HTTPError as e:
                 with e:
                     code, why = e.code, str(e.reason)
-                    asked = _retry_after(e.headers.get("Retry-After") if e.headers else None) if code in (429, 503) else None
+                    asked = (
+                        _retry_after(e.headers.get("Retry-After") if e.headers else None)
+                        if code in (429, 503)
+                        else None
+                    )
             except Exception as e:  # no connection, a timeout, a wrong certificate
                 code, why = 0, str(getattr(e, "reason", "") or e or type(e).__name__)
                 asked = None

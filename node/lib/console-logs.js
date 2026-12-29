@@ -47,14 +47,18 @@ function captureConsole(logger) {
             attributes: { 'log.source': `console.${method}`, ...errorAttributes(args.find((a) => a instanceof Error)) },
           });
         }
-      } catch (_e) { /* never the app's problem */ } finally {
+      } catch (_e) {
+        /* never the app's problem */
+      } finally {
         busy = false;
       }
       return result;
     };
     console[method] = wrapped;
   }
-  return () => { for (const [m, fn] of Object.entries(originals)) console[m] = fn; };
+  return () => {
+    for (const [m, fn] of Object.entries(originals)) console[m] = fn;
+  };
 }
 
 module.exports = { captureConsole, errorAttributes };

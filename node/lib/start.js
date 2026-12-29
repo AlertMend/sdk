@@ -46,26 +46,30 @@ function reportFailures(exporter, what, url, warn, now = Date.now) {
   const send = exporter.export.bind(exporter);
   let saidAt = -Infinity;
   let failing = false;
-  exporter.export = (items, done) => send(items, (result) => {
-    try {
-      if (result && result.code !== 0) {
-        failing = true;
-        if (now() - saidAt >= SAY_EVERY_MS) {
-          saidAt = now();
-          const code = result.error && result.error.code;
-          const why = code === 401 || code === 403
-            ? `AlertMend did not accept the key (${code}). Check ALERTMEND_KEY.`
-            : `${(result.error && result.error.message) || 'no answer'}${code ? ` (${code})` : ''}. Check that ${url} can be reached.`;
-          warn(`Could not send ${what}: ${why}`);
+  exporter.export = (items, done) =>
+    send(items, (result) => {
+      try {
+        if (result && result.code !== 0) {
+          failing = true;
+          if (now() - saidAt >= SAY_EVERY_MS) {
+            saidAt = now();
+            const { code, message } = result.error || {};
+            const why =
+              code === 401 || code === 403
+                ? `AlertMend did not accept the key (${code}). Check ALERTMEND_KEY.`
+                : `${message || 'no answer'}${code ? ` (${code})` : ''}. Check that ${url} can be reached.`;
+            warn(`Could not send ${what}: ${why}`);
+          }
+        } else if (failing) {
+          failing = false;
+          saidAt = -Infinity;
+          warn(`Sending ${what} again.`);
         }
-      } else if (failing) {
-        failing = false;
-        saidAt = -Infinity;
-        warn(`Sending ${what} again.`);
+      } catch (_e) {
+        /* saying it must never stop the export */
       }
-    } catch (_e) { /* saying it must never stop the export */ }
-    done(result);
-  });
+      done(result);
+    });
   return exporter;
 }
 
@@ -88,7 +92,12 @@ function start(s, warn) {
     const provider = new LoggerProvider({ resource, processors: [processor] });
     logs.setGlobalLoggerProvider(provider);
     providers.push(provider);
-    queues.push({ url: target('logs').url, processor, field: '_finishedLogRecords', serialize: ProtobufLogsSerializer.serializeRequest });
+    queues.push({
+      url: target('logs').url,
+      processor,
+      field: '_finishedLogRecords',
+      serialize: ProtobufLogsSerializer.serializeRequest,
+    });
   }
   if (s.traces) {
     // OpenTelemetry's own limits (2048 waiting, 512 at a time) drop traces from about 1500
@@ -97,10 +106,18 @@ function start(s, warn) {
       reportFailures(new OTLPTraceExporter(target('traces')), 'traces', s.url, warn),
       { maxQueueSize: 16384, maxExportBatchSize: 2048 },
     );
-    const provider = new NodeTracerProvider({ resource, spanProcessors: [trackRequests, withoutRoutineConnects(processor)] });
+    const provider = new NodeTracerProvider({
+      resource,
+      spanProcessors: [trackRequests, withoutRoutineConnects(processor)],
+    });
     provider.register();
     providers.push(provider);
-    queues.push({ url: target('traces').url, processor, field: '_finishedSpans', serialize: ProtobufTraceSerializer.serializeRequest });
+    queues.push({
+      url: target('traces').url,
+      processor,
+      field: '_finishedSpans',
+      serialize: ProtobufTraceSerializer.serializeRequest,
+    });
   }
 
   // For logs only, the logging libraries are all that needs watching.

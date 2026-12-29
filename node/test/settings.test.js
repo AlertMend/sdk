@@ -11,12 +11,19 @@ const OK = { ALERTMEND_URL: 'https://gw.example.com', ALERTMEND_KEY: 'k1' };
 test('a key and an address are enough; name and version come from package.json', () => {
   const s = read(OK);
   assert.equal(s.ok, true);
-  assert.deepEqual([s.url, s.headers.Authorization, s.traces, s.logs], ['https://gw.example.com', 'Bearer k1', true, true]);
+  assert.deepEqual(
+    [s.url, s.headers.Authorization, s.traces, s.logs],
+    ['https://gw.example.com', 'Bearer k1', true, true],
+  );
   assert.deepEqual([s.service, s.version, s.environment], ['checkout', '2.3.1', 'production']);
 });
 
 test('what is missing or wrong is named', () => {
-  const reason = (env, o) => { const s = read(env, o); assert.equal(s.ok, false); return s.reason; };
+  const reason = (env, o) => {
+    const s = read(env, o);
+    assert.equal(s.ok, false);
+    return s.reason;
+  };
   assert.match(reason({}), /ALERTMEND_URL is not set/);
   assert.match(reason({ ALERTMEND_URL: 'gw.example.com', ALERTMEND_KEY: 'k' }), /not a valid http or https address/);
   assert.match(reason({ ALERTMEND_URL: OK.ALERTMEND_URL }), /ALERTMEND_KEY is not set/);
@@ -27,14 +34,20 @@ test('what is missing or wrong is named', () => {
 });
 
 test('no reason ever repeats the key', () => {
-  for (const env of [{ ALERTMEND_KEY: 'sec ret' }, { ...OK, ALERTMEND_KEY: 'sec ret' }, { ...OK, ALERTMEND_KEY: 'secret', ALERTMEND_SEND: 'x' }]) {
+  for (const env of [
+    { ALERTMEND_KEY: 'sec ret' },
+    { ...OK, ALERTMEND_KEY: 'sec ret' },
+    { ...OK, ALERTMEND_KEY: 'secret', ALERTMEND_SEND: 'x' },
+  ]) {
     assert.doesNotMatch(read(env).reason, /sec/);
   }
 });
 
 test('traces or logs alone', () => {
-  const t = read({ ...OK, ALERTMEND_SEND: 'traces' }); assert.deepEqual([t.traces, t.logs], [true, false]);
-  const l = read({ ...OK, ALERTMEND_SEND: 'Logs' }); assert.deepEqual([l.traces, l.logs], [false, true]);
+  const t = read({ ...OK, ALERTMEND_SEND: 'traces' });
+  assert.deepEqual([t.traces, t.logs], [true, false]);
+  const l = read({ ...OK, ALERTMEND_SEND: 'Logs' });
+  assert.deepEqual([l.traces, l.logs], [false, true]);
 });
 
 test('through the agent no key is needed, and logs stay off unless asked for', () => {
@@ -45,31 +58,58 @@ test('through the agent no key is needed, and logs stay off unless asked for', (
 
 test('settings win over package.json and OTEL_SERVICE_NAME', () => {
   assert.equal(read({ ...OK, OTEL_SERVICE_NAME: 'otel' }).service, 'otel');
-  const s = read({ ...OK, OTEL_SERVICE_NAME: 'otel', ALERTMEND_SERVICE: 'pay', ALERTMEND_VERSION: '9', ALERTMEND_ENV: 'qa' });
+  const s = read({
+    ...OK,
+    OTEL_SERVICE_NAME: 'otel',
+    ALERTMEND_SERVICE: 'pay',
+    ALERTMEND_VERSION: '9',
+    ALERTMEND_ENV: 'qa',
+  });
   assert.deepEqual([s.service, s.version, s.environment], ['pay', '9', 'qa']);
 });
 
 // The block AlertMend's "Connect an app" screen gives, as it is.
 const SCREEN = {
-  OTEL_EXPORTER_OTLP_ENDPOINT: 'https://gw.example.com', OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
-  OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Bearer k1', OTEL_SERVICE_NAME: 'a-1',
+  OTEL_EXPORTER_OTLP_ENDPOINT: 'https://gw.example.com',
+  OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
+  OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Bearer k1',
+  OTEL_SERVICE_NAME: 'a-1',
   OTEL_RESOURCE_ATTRIBUTES: 'deployment.environment=staging,alertmend.app=a-1',
-  OTEL_TRACES_EXPORTER: 'otlp', OTEL_LOGS_EXPORTER: 'otlp', OTEL_METRICS_EXPORTER: 'none',
+  OTEL_TRACES_EXPORTER: 'otlp',
+  OTEL_LOGS_EXPORTER: 'otlp',
+  OTEL_METRICS_EXPORTER: 'none',
 };
 
 test('the settings from the Connect an app screen work as they are', () => {
   const s = read({ ...SCREEN, NODE_ENV: 'development' });
-  assert.deepEqual([s.ok, s.url, s.headers, s.traces, s.logs], [true, 'https://gw.example.com', { Authorization: 'Bearer k1' }, true, true]);
+  assert.deepEqual(
+    [s.ok, s.url, s.headers, s.traces, s.logs],
+    [true, 'https://gw.example.com', { Authorization: 'Bearer k1' }, true, true],
+  );
   assert.deepEqual([s.service, s.environment], ['a-1', 'staging']);
-  const l = read({ ...SCREEN, OTEL_TRACES_EXPORTER: 'none' }); assert.deepEqual([l.traces, l.logs], [false, true]);
-  const t = read({ ...SCREEN, OTEL_LOGS_EXPORTER: 'none' }); assert.deepEqual([t.traces, t.logs], [true, false]);
+  const l = read({ ...SCREEN, OTEL_TRACES_EXPORTER: 'none' });
+  assert.deepEqual([l.traces, l.logs], [false, true]);
+  const t = read({ ...SCREEN, OTEL_LOGS_EXPORTER: 'none' });
+  assert.deepEqual([t.traces, t.logs], [true, false]);
   assert.match(read({ ...SCREEN, OTEL_TRACES_EXPORTER: 'none', OTEL_LOGS_EXPORTER: 'none' }).reason, /nothing to send/);
-  assert.equal(read({ ...SCREEN, OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Bearer%20k1' }).headers.Authorization, 'Bearer k1');
+  assert.equal(
+    read({ ...SCREEN, OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Bearer%20k1' }).headers.Authorization,
+    'Bearer k1',
+  );
 });
 
 test('ALERTMEND_ settings win over OTEL_ ones, and only AlertMend itself always needs a key', () => {
-  const s = read({ ...SCREEN, ALERTMEND_URL: 'https://other.example.com', ALERTMEND_KEY: 'k2', ALERTMEND_SEND: 'logs', ALERTMEND_ENV: 'qa' });
-  assert.deepEqual([s.url, s.headers, s.traces, s.environment], ['https://other.example.com', { Authorization: 'Bearer k2' }, false, 'qa']);
+  const s = read({
+    ...SCREEN,
+    ALERTMEND_URL: 'https://other.example.com',
+    ALERTMEND_KEY: 'k2',
+    ALERTMEND_SEND: 'logs',
+    ALERTMEND_ENV: 'qa',
+  });
+  assert.deepEqual(
+    [s.url, s.headers, s.traces, s.environment],
+    ['https://other.example.com', { Authorization: 'Bearer k2' }, false, 'qa'],
+  );
   assert.equal(read({ OTEL_EXPORTER_OTLP_ENDPOINT: 'http://collector:4318' }).ok, true);
   assert.match(read({ ALERTMEND_URL: 'https://gw.example.com' }).reason, /ALERTMEND_KEY is not set/);
   // A key meant for AlertMend directly is not handed to the agent.
@@ -85,7 +125,15 @@ test('addresses are tidied, and a pasted Bearer is dropped', () => {
 });
 
 test('supported Node versions', () => {
-  assert.deepEqual(['18.18.0', '18.19.0', '19.9.0', '20.5.1', '20.6.0', '22.0.0', '25.9.0'].map(nodeSupported), [false, true, false, false, true, true, true]);
+  assert.deepEqual(['18.18.0', '18.19.0', '19.9.0', '20.5.1', '20.6.0', '22.0.0', '25.9.0'].map(nodeSupported), [
+    false,
+    true,
+    false,
+    false,
+    true,
+    true,
+    true,
+  ]);
 });
 
 test('every library in the list can be loaded and is a pinned dependency', () => {
@@ -106,11 +154,20 @@ test('a key is never sent over plain http, except to this machine or when allowe
   assert.equal(r.ok, false);
   assert.match(r.reason, /ALERTMEND_URL uses http/);
   assert.doesNotMatch(r.reason, /k1/);
-  assert.match(read({ OTEL_EXPORTER_OTLP_ENDPOINT: 'http://collector:4318', OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Bearer k1' }).reason, /OTEL_EXPORTER_OTLP_ENDPOINT uses http/);
+  assert.match(
+    read({
+      OTEL_EXPORTER_OTLP_ENDPOINT: 'http://collector:4318',
+      OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Bearer k1',
+    }).reason,
+    /OTEL_EXPORTER_OTLP_ENDPOINT uses http/,
+  );
   for (const url of ['http://localhost:4318', 'http://127.0.0.1:4318', 'http://[::1]:4318', 'http://otel.localhost']) {
     assert.equal(read({ ALERTMEND_URL: url, ALERTMEND_KEY: 'k1' }).ok, true, url);
   }
-  assert.equal(read({ ALERTMEND_URL: 'http://gw.example.com', ALERTMEND_KEY: 'k1', ALERTMEND_ALLOW_INSECURE: 'true' }).ok, true);
+  assert.equal(
+    read({ ALERTMEND_URL: 'http://gw.example.com', ALERTMEND_KEY: 'k1', ALERTMEND_ALLOW_INSECURE: 'true' }).ok,
+    true,
+  );
   // No key, nothing to protect: a plain collector stays fine.
   assert.equal(read({ OTEL_EXPORTER_OTLP_ENDPOINT: 'http://collector:4318' }).ok, true);
 });

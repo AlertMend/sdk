@@ -10,7 +10,15 @@ from loguru import logger
 logging.getLogger("a").info("the level is still WARNING, so this is hidden")
 logging.basicConfig(level=logging.INFO, format="%(name)s %(levelname)s %(message)s")
 logging.getLogger("a").info("first %s", 1)
-logging.config.dictConfig({"version": 1, "disable_existing_loggers": False, "formatters": {"f": {"format": "%(message)s"}}, "handlers": {"h": {"class": "logging.StreamHandler", "formatter": "f"}}, "loggers": {"alone": {"handlers": ["h"], "propagate": False, "level": "INFO"}}})
+logging.config.dictConfig(
+    {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "formatters": {"f": {"format": "%(message)s"}},
+        "handlers": {"h": {"class": "logging.StreamHandler", "formatter": "f"}},
+        "loggers": {"alone": {"handlers": ["h"], "propagate": False, "level": "INFO"}},
+    }
+)
 logging.getLogger("alone").info("does not reach the root")
 try:
     {}["sku"]

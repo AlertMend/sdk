@@ -5,7 +5,12 @@
 const { SpanStatusCode } = require('@opentelemetry/api');
 
 const NAMES = new Set([
-  'pg-pool.connect', 'pg.connect', 'redis-connect', 'connect', 'oracledb.getConnection', 'oracledb.Pool.getConnection',
+  'pg-pool.connect',
+  'pg.connect',
+  'redis-connect',
+  'connect',
+  'oracledb.getConnection',
+  'oracledb.Pool.getConnection',
 ]);
 const SLOW_MS = 10;
 
@@ -19,7 +24,9 @@ function isRoutineConnect(span) {
 /** Keeps routine connection steps out of what this processor sends. */
 function withoutRoutineConnects(processor) {
   const onEnd = processor.onEnd.bind(processor);
-  processor.onEnd = (span) => { if (!isRoutineConnect(span)) onEnd(span); };
+  processor.onEnd = (span) => {
+    if (!isRoutineConnect(span)) onEnd(span);
+  };
   return processor;
 }
 

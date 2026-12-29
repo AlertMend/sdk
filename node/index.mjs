@@ -9,7 +9,9 @@ const sdk = require('./index.js');
 if (sdk.started && typeof nodeModule.register === 'function') {
   try {
     nodeModule.register('@opentelemetry/instrumentation/hook.mjs', import.meta.url);
-  } catch (_e) { /* requests are still recorded, without route names */ }
+  } catch (_e) {
+    /* requests are still recorded, without route names */
+  }
 }
 
 export const started = sdk.started;

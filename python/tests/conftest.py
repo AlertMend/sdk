@@ -21,13 +21,20 @@ PYTHON = [sys.executable]
 
 
 def environment(extra):
-    return {"PATH": f"{BIN}{os.pathsep}{os.environ['PATH']}", "HOME": os.environ["HOME"], "PYTHONUNBUFFERED": "1", **extra}
+    return {
+        "PATH": f"{BIN}{os.pathsep}{os.environ['PATH']}",
+        "HOME": os.environ["HOME"],
+        "PYTHONUNBUFFERED": "1",
+        **extra,
+    }
 
 
 def run(command, env, *, cwd=APPS, timeout=40):
     """Runs an app until it ends by itself."""
     began = time.monotonic()
-    p = subprocess.run([str(c) for c in command], cwd=cwd, env=environment(env), capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run(
+        [str(c) for c in command], cwd=cwd, env=environment(env), capture_output=True, text=True, timeout=timeout
+    )
     return SimpleNamespace(code=p.returncode, out=p.stdout, err=p.stderr, seconds=time.monotonic() - began)
 
 
@@ -37,7 +44,15 @@ def serve(command, env, paths=("/orders/7",), *, cwd=APPS, stop=signal.SIGTERM):
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     command = [str(c).replace("{port}", str(port)) for c in command]
-    p = subprocess.Popen(command, cwd=cwd, env=environment(env), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    p = subprocess.Popen(
+        command,
+        cwd=cwd,
+        env=environment(env),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        start_new_session=True,
+    )
     status = []
     try:
         for _ in range(200):

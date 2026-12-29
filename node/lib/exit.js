@@ -7,7 +7,9 @@ const FLUSH_MS = 1500;
 
 function within(promise, ms) {
   let timer;
-  const limit = new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+  const limit = new Promise((resolve) => {
+    timer = setTimeout(resolve, ms);
+  });
   return Promise.race([Promise.resolve(promise).catch(() => {}), limit]).finally(() => clearTimeout(timer));
 }
 
@@ -21,7 +23,9 @@ function flushOnExit(flush) {
     // several more seconds. Nobody else asked to run at this point, so it can end here; with
     // another beforeExit listener the app may have started new work, and is left alone.
     const onlyUs = process.listenerCount('beforeExit') === 1;
-    within(flush(), FLUSH_MS).then(() => { if (onlyUs && isMainThread) process.exit(); });
+    within(flush(), FLUSH_MS).then(() => {
+      if (onlyUs && isMainThread) process.exit();
+    });
   });
   if (!isMainThread) return;
   for (const signal of ['SIGTERM', 'SIGINT']) {

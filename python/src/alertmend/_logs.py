@@ -24,7 +24,18 @@ from ._encode import LogLine
 MAX_LENGTH = 32 * 1024
 DEBUG, INFO, WARN, ERROR, FATAL = (5, "DEBUG"), (9, "INFO"), (13, "WARN"), (17, "ERROR"), (21, "FATAL")
 _COLOURS = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-_NAMES = {"trace": DEBUG, "debug": DEBUG, "info": INFO, "success": INFO, "warn": WARN, "warning": WARN, "error": ERROR, "exception": ERROR, "critical": FATAL, "fatal": FATAL}
+_NAMES = {
+    "trace": DEBUG,
+    "debug": DEBUG,
+    "info": INFO,
+    "success": INFO,
+    "warn": WARN,
+    "warning": WARN,
+    "error": ERROR,
+    "exception": ERROR,
+    "critical": FATAL,
+    "fatal": FATAL,
+}
 
 Emit = Callable[..., None]
 
@@ -62,7 +73,9 @@ def error_attributes(error: BaseException | None, stack: str | None = None) -> d
     if error is None:
         return {}
     kind = type(error)
-    name = kind.__qualname__ if kind.__module__ in ("builtins", "__main__") else f"{kind.__module__}.{kind.__qualname__}"
+    name = (
+        kind.__qualname__ if kind.__module__ in ("builtins", "__main__") else f"{kind.__module__}.{kind.__qualname__}"
+    )
     stack = stack or "".join(traceback.format_exception(kind, error, error.__traceback__))
     return {"exception.type": name, "exception.message": str(error), "exception.stacktrace": stack[-MAX_LENGTH:]}
 
@@ -78,7 +91,14 @@ def _failed_request() -> Any:
 def make_emit(put: Callable[[LogLine], None]) -> Emit:
     from opentelemetry import trace
 
-    def emit(level: tuple[int, str], body: str, attributes: dict[str, Any], *, scope: str = "alertmend", time_ns: int | None = None) -> None:
+    def emit(
+        level: tuple[int, str],
+        body: str,
+        attributes: dict[str, Any],
+        *,
+        scope: str = "alertmend",
+        time_ns: int | None = None,
+    ) -> None:
         if _state.muted:
             return
         body = _COLOURS.sub("", body)[:MAX_LENGTH]
@@ -96,7 +116,13 @@ def make_emit(put: Callable[[LogLine], None]) -> Emit:
 
 # ---- logging ---------------------------------------------------------------------------------------------
 
-_OWN_FIELDS = {*logging.LogRecord("", 0, "", 0, "", (), None).__dict__, "message", "asctime", "taskName", "color_message"}
+_OWN_FIELDS = {
+    *logging.LogRecord("", 0, "", 0, "", (), None).__dict__,
+    "message",
+    "asctime",
+    "taskName",
+    "color_message",
+}
 
 
 def _extra(record: logging.LogRecord) -> dict[str, Any]:
@@ -126,7 +152,13 @@ def capture_logging(emit: Emit) -> None:
                 **_extra(record),
                 **error_attributes(error),
             }
-            emit(level_of(record.levelno), record.getMessage(), attributes, scope=record.name, time_ns=int(record.created * 1e9))
+            emit(
+                level_of(record.levelno),
+                record.getMessage(),
+                attributes,
+                scope=record.name,
+                time_ns=int(record.created * 1e9),
+            )
         except Exception:  # never the app's problem
             pass
 
@@ -166,7 +198,13 @@ def _watch_loguru(logger: Any, emit: Emit) -> None:
                 **{k: v for k, v in r["extra"].items() if isinstance(v, (str, int, float))},
                 **error_attributes(r["exception"].value if r["exception"] else None),
             }
-            emit(level_of(r["level"].no), r["message"], attributes, scope=r["name"] or "loguru", time_ns=int(r["time"].timestamp() * 1e9))
+            emit(
+                level_of(r["level"].no),
+                r["message"],
+                attributes,
+                scope=r["name"] or "loguru",
+                time_ns=int(r["time"].timestamp() * 1e9),
+            )
         except Exception:  # never the app's problem
             pass
 
@@ -229,7 +267,12 @@ def capture_print(emit: Emit) -> None:
                 _state.unfinished[name] = text
                 return
             text = text.rstrip("\r\n")
-            emit(_level_in_json(text) or (ERROR if name == "stderr" else INFO), text, {"log.source": "print"}, scope="print")
+            emit(
+                _level_in_json(text) or (ERROR if name == "stderr" else INFO),
+                text,
+                {"log.source": "print"},
+                scope="print",
+            )
         except Exception:  # never the app's problem
             pass
 
@@ -250,7 +293,12 @@ def capture_print(emit: Emit) -> None:
                 return
             last = "".join(self.format_exception_only()).strip()
             name, _, message = last.partition(": ")
-            attributes = {"log.source": "traceback", "exception.type": name, "exception.message": message, "exception.stacktrace": "".join(self.format())[-MAX_LENGTH:]}
+            attributes = {
+                "log.source": "traceback",
+                "exception.type": name,
+                "exception.message": message,
+                "exception.stacktrace": "".join(self.format())[-MAX_LENGTH:],
+            }
             emit(ERROR, last, attributes, scope="traceback")
         except Exception:  # never the app's problem
             pass

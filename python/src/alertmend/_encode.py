@@ -66,14 +66,24 @@ def _span(s: Any) -> dict[str, Any]:
     if ctx.trace_state:
         out["traceState"] = ctx.trace_state.to_header()
     if s.events:
-        out["events"] = [{"timeUnixNano": str(e.timestamp), "name": e.name, "attributes": attributes(e.attributes)} for e in s.events]
+        out["events"] = [
+            {"timeUnixNano": str(e.timestamp), "name": e.name, "attributes": attributes(e.attributes)} for e in s.events
+        ]
     if s.links:
         out["links"] = [
-            {"traceId": f"{x.context.trace_id:032x}", "spanId": f"{x.context.span_id:016x}", "attributes": attributes(x.attributes), "flags": 0x100 | (0x200 if x.context.is_remote else 0)}
+            {
+                "traceId": f"{x.context.trace_id:032x}",
+                "spanId": f"{x.context.span_id:016x}",
+                "attributes": attributes(x.attributes),
+                "flags": 0x100 | (0x200 if x.context.is_remote else 0),
+            }
             for x in s.links
         ]
     if s.status.status_code.value or s.status.description:
-        out["status"] = {"code": s.status.status_code.value, **({"message": s.status.description} if s.status.description else {})}
+        out["status"] = {
+            "code": s.status.status_code.value,
+            **({"message": s.status.description} if s.status.description else {}),
+        }
     return out
 
 

@@ -22,7 +22,11 @@ def _report(emit: Emit, error: BaseException | None) -> None:
     if error is None or error is _reported or isinstance(error, (KeyboardInterrupt, SystemExit)):
         return
     _reported = error
-    emit(FATAL, f"App crashed: {type(error).__name__}: {error}", {"log.source": "uncaught error", **error_attributes(error)})
+    emit(
+        FATAL,
+        f"App crashed: {type(error).__name__}: {error}",
+        {"log.source": "uncaught error", **error_attributes(error)},
+    )
 
 
 def report_last(emit: Emit) -> None:
@@ -48,7 +52,11 @@ def watch_crashes(emit: Emit) -> None:
         try:
             if args.exc_value is not None and not isinstance(args.exc_value, SystemExit):
                 name = args.thread.name if args.thread else ""
-                emit(ERROR, f"Thread stopped: {type(args.exc_value).__name__}: {args.exc_value}", {"log.source": "uncaught error", "thread.name": name, **error_attributes(args.exc_value)})
+                emit(
+                    ERROR,
+                    f"Thread stopped: {type(args.exc_value).__name__}: {args.exc_value}",
+                    {"log.source": "uncaught error", "thread.name": name, **error_attributes(args.exc_value)},
+                )
         except Exception:  # never the app's problem
             pass
         with muted():

@@ -13,6 +13,9 @@ from typing import Any
 
 import wrapt
 
+from ._odoo import record_odoo
+from ._openai import record_openai
+
 #: The app's import -> OpenTelemetry's module and class.
 LIBRARIES: dict[str, list[tuple[str, str]]] = {
     # servers
@@ -21,10 +24,14 @@ LIBRARIES: dict[str, list[tuple[str, str]]] = {
     "pyramid.config": [("pyramid", "PyramidInstrumentor")],
     "tornado.web": [("tornado", "TornadoInstrumentor")],
     "aiohttp.web": [("aiohttp_server", "AioHttpServerInstrumentor")],
-    "grpc": [("grpc", "GrpcInstrumentorServer"), ("grpc", "GrpcAioInstrumentorServer"), ("grpc", "GrpcInstrumentorClient"), ("grpc", "GrpcAioInstrumentorClient")],
+    "grpc": [
+        ("grpc", "GrpcInstrumentorServer"),
+        ("grpc", "GrpcAioInstrumentorServer"),
+        ("grpc", "GrpcInstrumentorClient"),
+        ("grpc", "GrpcAioInstrumentorClient"),
+    ],
     # calls
     "aiohttp": [("aiohttp_client", "AioHttpClientInstrumentor")],
-    "httpx": [("httpx", "HTTPXClientInstrumentor")],
     "requests": [("requests", "RequestsInstrumentor")],
     "urllib3": [("urllib3", "URLLib3Instrumentor")],
     "urllib.request": [("urllib", "URLLibInstrumentor")],
@@ -49,13 +56,12 @@ LIBRARIES: dict[str, list[tuple[str, str]]] = {
     "pika": [("pika", "PikaInstrumentor")],
     "aio_pika": [("aio_pika", "AioPikaInstrumentor")],
     "botocore.client": [("botocore", "BotocoreInstrumentor")],
-    "openai": [("openai_v2", "OpenAIInstrumentor")],
     # keeps the request known in the threads it starts
     "threading": [("threading", "ThreadingInstrumentor")],
 }
 
 
-def record_libraries(say: Callable[[str], None]) -> None:
+def record_libraries(say: Callable[[str], None], cut: Callable[..., None]) -> None:
     def record(module: str, cls: str, **options: Any) -> None:
         try:
             instrumentor = getattr(importlib.import_module(f"opentelemetry.instrumentation.{module}"), cls)()
@@ -77,6 +83,23 @@ def record_libraries(say: Callable[[str], None]) -> None:
 
     for name, entries in LIBRARIES.items():
         wrapt.register_post_import_hook(hook(entries), name)
+
+    # OpenTelemetry's package for httpx loads httpx2 as well, and the other way round. The second one gets here
+    # while that package is still loading, so the first records both.
+    def on_httpx(_module: Any) -> None:
+        package = "opentelemetry.instrumentation.httpx"
+        if package in sys.modules and not hasattr(sys.modules[package], "HTTPXClientInstrumentor"):
+            return
+        try:
+            importlib.import_module(package)
+        except Exception:  # record() says why
+            pass
+        for name, cls in (("httpx", "HTTPXClientInstrumentor"), ("httpx2", "HTTPX2ClientInstrumentor")):
+            if name in sys.modules:
+                record("httpx", cls)
+
+    wrapt.register_post_import_hook(on_httpx, "httpx")
+    wrapt.register_post_import_hook(on_httpx, "httpx2")
 
     # FastAPI is built on Starlette. Recording Starlette first would make FastAPI's apps count twice.
     def starlette() -> None:
@@ -121,3 +144,6 @@ def record_libraries(say: Callable[[str], None]) -> None:
         module.Connection._execute = _execute
 
     wrapt.register_post_import_hook(on_aiosqlite, "aiosqlite.core")
+
+    record_openai(say)
+    record_odoo(say, cut)

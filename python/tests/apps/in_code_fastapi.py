@@ -1,3 +1,4 @@
+# ruff: noqa: I001  alertmend has to be imported before everything else
 import alertmend
 from fastapi import FastAPI
 from work import order

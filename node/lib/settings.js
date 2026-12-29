@@ -1,7 +1,7 @@
 'use strict';
 // Reads the ALERTMEND_* settings, and OpenTelemetry's own OTEL_* ones where those are not set, so
-// the settings AlertMend's "Connect an app" shows work as they are. No OpenTelemetry code here, so it can run (and say what is
-// wrong) on a Node version or a setup the rest cannot load in.
+// the settings AlertMend's "Connect an app" shows work as they are. No OpenTelemetry code here, so
+// it can run (and say what is wrong) on a Node version or a setup the rest cannot load in.
 
 const fs = require('fs');
 const path = require('path');
@@ -41,7 +41,11 @@ function parseList(v) {
     const i = part.indexOf('=');
     if (i < 1) continue;
     const value = part.slice(i + 1).trim();
-    try { out[part.slice(0, i).trim()] = decodeURIComponent(value); } catch (_e) { out[part.slice(0, i).trim()] = value; }
+    try {
+      out[part.slice(0, i).trim()] = decodeURIComponent(value);
+    } catch (_e) {
+      out[part.slice(0, i).trim()] = value;
+    }
   }
   return out;
 }
@@ -53,7 +57,9 @@ function appPackage(start) {
     try {
       const p = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
       if (p && (p.name || p.version)) return { name: clean(p.name), version: clean(p.version) };
-    } catch (_e) { /* keep looking further up */ }
+    } catch (_e) {
+      /* keep looking further up */
+    }
     const up = path.dirname(dir);
     if (up === dir) break;
     dir = up;
@@ -72,7 +78,9 @@ function isLocal(url) {
 }
 
 function nodeSupported(version) {
-  const [major, minor] = String(version || '').split('.').map(Number);
+  const [major, minor] = String(version || '')
+    .split('.')
+    .map(Number);
   if (major === 18) return minor >= 19;
   if (major === 20) return minor >= 6;
   return major > 20;
@@ -94,11 +102,17 @@ function readSettings(env, opts) {
   // Through AlertMend's agent (or an OpenTelemetry collector) next to the app, which holds the
   // key itself; otherwise straight to AlertMend with a key.
   const viaAgent = Boolean(clean(env.ALERTMEND_AGENT_URL));
-  const name = viaAgent ? 'ALERTMEND_AGENT_URL'
-    : clean(env.ALERTMEND_URL) || !clean(env.OTEL_EXPORTER_OTLP_ENDPOINT) ? 'ALERTMEND_URL' : 'OTEL_EXPORTER_OTLP_ENDPOINT';
+  const name = viaAgent
+    ? 'ALERTMEND_AGENT_URL'
+    : clean(env.ALERTMEND_URL) || !clean(env.OTEL_EXPORTER_OTLP_ENDPOINT)
+      ? 'ALERTMEND_URL'
+      : 'OTEL_EXPORTER_OTLP_ENDPOINT';
   const url = baseUrl(env[name]);
   if (!url) {
-    return { ok: false, reason: clean(env[name]) ? `${name} is not a valid http or https address.` : 'ALERTMEND_URL is not set.' };
+    return {
+      ok: false,
+      reason: clean(env[name]) ? `${name} is not a valid http or https address.` : 'ALERTMEND_URL is not set.',
+    };
   }
   const key = clean(env.ALERTMEND_KEY).replace(/^Bearer\s+/i, '');
   if (/\s/.test(key)) return { ok: false, reason: 'ALERTMEND_KEY has a space or line break in it.' };
@@ -113,7 +127,12 @@ function readSettings(env, opts) {
     return { ok: false, reason: 'ALERTMEND_KEY is not set.' };
   }
   if (hasKey && url.startsWith('http:') && !isLocal(url) && !isOn(env.ALERTMEND_ALLOW_INSECURE)) {
-    return { ok: false, reason: `${name} uses http, which would send the key unencrypted. Use https, or set ALERTMEND_ALLOW_INSECURE=true if this network is trusted.` };
+    return {
+      ok: false,
+      reason:
+        `${name} uses http, which would send the key unencrypted. ` +
+        'Use https, or set ALERTMEND_ALLOW_INSECURE=true if this network is trusted.',
+    };
   }
 
   // The agent already collects what the app prints, so logs sent from here as well would be
@@ -124,7 +143,11 @@ function readSettings(env, opts) {
   if (!wanted) {
     const none = (v) => clean(v).toLowerCase() === 'none';
     send = send.filter((x) => !none(x === 'traces' ? env.OTEL_TRACES_EXPORTER : env.OTEL_LOGS_EXPORTER));
-    if (!send.length) return { ok: false, reason: 'OTEL_TRACES_EXPORTER and OTEL_LOGS_EXPORTER are both none, so there is nothing to send.' };
+    if (!send.length)
+      return {
+        ok: false,
+        reason: 'OTEL_TRACES_EXPORTER and OTEL_LOGS_EXPORTER are both none, so there is nothing to send.',
+      };
   }
 
   const resource = parseList(env.OTEL_RESOURCE_ATTRIBUTES);
@@ -136,9 +159,19 @@ function readSettings(env, opts) {
     traces: send.includes('traces'),
     logs: send.includes('logs'),
     consoleLogs: !isOff(env.ALERTMEND_CONSOLE_LOGS),
-    service: clean(env.ALERTMEND_SERVICE) || clean(env.OTEL_SERVICE_NAME) || resource['service.name'] || pkg.name || 'node-app',
+    service:
+      clean(env.ALERTMEND_SERVICE) ||
+      clean(env.OTEL_SERVICE_NAME) ||
+      resource['service.name'] ||
+      pkg.name ||
+      'node-app',
     version: clean(env.ALERTMEND_VERSION) || resource['service.version'] || pkg.version,
-    environment: clean(env.ALERTMEND_ENV) || resource['deployment.environment'] || resource['deployment.environment.name'] || clean(env.NODE_ENV) || 'production',
+    environment:
+      clean(env.ALERTMEND_ENV) ||
+      resource['deployment.environment'] ||
+      resource['deployment.environment.name'] ||
+      clean(env.NODE_ENV) ||
+      'production',
     debug: Boolean(clean(env.ALERTMEND_DEBUG)) && !isOff(env.ALERTMEND_DEBUG),
   };
 }

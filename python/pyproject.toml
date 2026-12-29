@@ -8,6 +8,7 @@ version = "0.1.0b1"
 description = "Sends traces, logs and crashes from a Python app to AlertMend."
 readme = "README.md"
 license = "Apache-2.0"
+authors = [{ name = "AlertMend" }]
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.10"
 keywords = ["alertmend", "opentelemetry", "tracing", "logs", "apm"]
@@ -51,9 +52,6 @@ dependencies = [
     "opentelemetry-instrumentation-kafka-python>=0.62b0,<1",
     "opentelemetry-instrumentation-mysql>=0.62b0,<1",
     "opentelemetry-instrumentation-mysqlclient>=0.62b0,<1",
-    "opentelemetry-instrumentation-openai-v2>=2.3b0,<3",
-    # The OpenAI package above cannot be loaded with a newer one.
-    "opentelemetry-util-genai>=0.4b0,<1.2b0",
     "opentelemetry-instrumentation-pika>=0.62b0,<1",
     "opentelemetry-instrumentation-psycopg>=0.62b0,<1",
     "opentelemetry-instrumentation-psycopg2>=0.62b0,<1",
@@ -70,6 +68,7 @@ dependencies = [
     "opentelemetry-instrumentation-tornado>=0.62b0,<1",
     "opentelemetry-instrumentation-urllib>=0.62b0,<1",
     "opentelemetry-instrumentation-urllib3>=0.62b0,<1",
+    "opentelemetry-instrumentation-wsgi>=0.62b0,<1",
 ]
 
 [project.urls]
@@ -83,8 +82,21 @@ alertmend-run = "alertmend_run:main"
 
 [dependency-groups]
 test = [
-    "pytest>=8", "pytest-xdist", "aiosqlite", "fastapi", "flask", "django", "uvicorn", "uvicorn-worker", "gunicorn", "requests", "httpx", "loguru", "celery", "sqlalchemy",
+    "aiosqlite",
+    "celery",
+    "django",
+    "fastapi",
+    "flask",
+    "gunicorn",
+    "httpx",
+    "loguru",
     "opentelemetry-exporter-otlp-proto-common",
+    "pytest>=8",
+    "pytest-xdist",
+    "requests",
+    "sqlalchemy",
+    "uvicorn",
+    "uvicorn-worker",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -96,11 +108,12 @@ sources = ["src"]
 include = ["src", "tests", "README.md", "LICENSE", "NOTICE"]
 
 [tool.ruff]
-line-length = 250
+line-length = 120
 
 [tool.ruff.lint]
-# Catching everything and going on is the point: this must never break the app it is loaded into.
-ignore = ["BLE001", "S110"]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "PIE", "SIM", "RUF100"]
+# An instrumentation library must never raise into the application, so `except Exception: pass` is deliberate.
+ignore = ["SIM105"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

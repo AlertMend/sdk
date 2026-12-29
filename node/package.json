@@ -3,6 +3,7 @@
   "version": "0.1.0-beta.1",
   "description": "Sends traces, logs and crashes from a Node.js app to AlertMend.",
   "license": "Apache-2.0",
+  "author": "AlertMend (https://alertmend.io)",
   "homepage": "https://alertmend.io",
   "repository": {
     "type": "git",
@@ -20,8 +21,7 @@
     "apm"
   ],
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "main": "./index.js",
   "types": "./index.d.ts",
@@ -39,6 +39,7 @@
     "index.d.ts",
     "lib",
     "README.md",
+    "LICENSE",
     "NOTICE"
   ],
   "engines": {
@@ -46,7 +47,7 @@
   },
   "scripts": {
     "pretest": "node test/link.js",
-    "test": "node --test --test-concurrency=1 test/settings.test.js test/connect-steps.test.js test/crash-env.test.js test/report-failures.test.js test/apps.test.js"
+    "test": "node --test --test-concurrency=1 test/settings.test.js test/connect-steps.test.js test/crash-env.test.js test/report-failures.test.js test/openai.test.js test/apps.test.js"
   },
   "dependencies": {
     "@opentelemetry/api": "1.9.1",
@@ -92,9 +93,10 @@
     "@opentelemetry/winston-transport": "0.34.0"
   },
   "devDependencies": {
+    "@opentelemetry/auto-instrumentations-node": "0.81.2",
     "express": "4.21.2",
+    "openai": "7.82.1",
     "pino": "9.5.0",
-    "winston": "3.17.0",
-    "@opentelemetry/auto-instrumentations-node": "0.81.2"
+    "winston": "3.17.0"
   }
 }

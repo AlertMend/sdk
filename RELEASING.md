@@ -4,6 +4,8 @@ Both packages are published from GitHub Actions (`.github/workflows/release.yml`
 
 ## One-time setup
 
+Before the first publish, remove the "not on npm yet" and "not on PyPI yet" notes from the three READMEs.
+
 1. **PyPI:** in your account, add a *pending publisher* for project `alertmend`: owner `AlertMend`, repository `sdk`, workflow `release.yml`, environment `release`.
 2. **GitHub:** create the environment `release` in the repository settings (add yourself as a required reviewer if you want to approve each release).
 3. **npm:** create the organisation `alertmend` and turn on 2FA. npm only accepts a trusted publisher for a package that already exists, so publish the first version by hand:
@@ -20,6 +22,9 @@ Both packages are published from GitHub Actions (`.github/workflows/release.yml`
    ```
 
    The first CI publish must happen within 2 days of adding the trusted publisher, or it expires and must be added again.
+
+npm adds the provenance statement by itself when the workflow publishes, so `package.json` does not ask for it. Asking for it
+there makes a publish by hand fail.
 
 ## Each release
 

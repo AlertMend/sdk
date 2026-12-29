@@ -1,6 +1,6 @@
 """Reads the ALERTMEND_* settings, and OpenTelemetry's own OTEL_* ones where those are not set, so the
-settings AlertMend's "Connect an app" shows work as they are. The same rules as the Node.js module
-(sdk/node/lib/settings.js). No OpenTelemetry code here, so it can say what is wrong in any setup."""
+settings AlertMend's "Connect an app" shows work as they are. The same rules as the Node.js package
+(node/lib/settings.js). No OpenTelemetry code here, so it can say what is wrong in any setup."""
 
 from __future__ import annotations
 
@@ -42,7 +42,12 @@ def _on(value: str) -> bool:
 def is_local(url: str) -> bool:
     """Loopback only: a key sent over plain http to any other host can be read on the way."""
     host = (urlsplit(url).hostname or "").lower()
-    return host == "localhost" or host.endswith(".localhost") or host == "::1" or re.fullmatch(r"127\.\d+\.\d+\.\d+", host) is not None
+    return (
+        host == "localhost"
+        or host.endswith(".localhost")
+        or host == "::1"
+        or re.fullmatch(r"127\.\d+\.\d+\.\d+", host) is not None
+    )
 
 
 def base_url(value: str) -> str:
@@ -116,7 +121,10 @@ def read_settings(env: Mapping[str, str] | None = None, app_dir: Path | None = N
         name = "OTEL_EXPORTER_OTLP_ENDPOINT"
     url = base_url(get(name))
     if not url:
-        return Settings(ok=False, reason=f"{name} is not a valid http or https address." if get(name) else "ALERTMEND_URL is not set.")
+        return Settings(
+            ok=False,
+            reason=f"{name} is not a valid http or https address." if get(name) else "ALERTMEND_URL is not set.",
+        )
 
     key = re.sub(r"^Bearer\s+", "", get("ALERTMEND_KEY"), flags=re.IGNORECASE)
     if re.search(r"\s", key):
@@ -130,7 +138,11 @@ def read_settings(env: Mapping[str, str] | None = None, app_dir: Path | None = N
     if name == "ALERTMEND_URL" and not has_key:
         return Settings(ok=False, reason="ALERTMEND_KEY is not set.")
     if has_key and url.startswith("http:") and not is_local(url) and not _on(get("ALERTMEND_ALLOW_INSECURE")):
-        return Settings(ok=False, reason=f"{name} uses http, which would send the key unencrypted. Use https, or set ALERTMEND_ALLOW_INSECURE=true if this network is trusted.")
+        return Settings(
+            ok=False,
+            reason=f"{name} uses http, which would send the key unencrypted. "
+            "Use https, or set ALERTMEND_ALLOW_INSECURE=true if this network is trusted.",
+        )
 
     # The agent already collects what the app prints, so logs sent from here as well would be stored twice.
     wanted = get("ALERTMEND_SEND").lower()
@@ -140,7 +152,10 @@ def read_settings(env: Mapping[str, str] | None = None, app_dir: Path | None = N
     if not wanted:
         send = tuple(s for s in send if get(f"OTEL_{s.upper()}_EXPORTER").lower() != "none")
         if not send:
-            return Settings(ok=False, reason="OTEL_TRACES_EXPORTER and OTEL_LOGS_EXPORTER are both none, so there is nothing to send.")
+            return Settings(
+                ok=False,
+                reason="OTEL_TRACES_EXPORTER and OTEL_LOGS_EXPORTER are both none, so there is nothing to send.",
+            )
 
     resource = parse_list(get("OTEL_RESOURCE_ATTRIBUTES"))
     project_name, project_version = app_project(app_dir or _app_dir())
@@ -151,8 +166,15 @@ def read_settings(env: Mapping[str, str] | None = None, app_dir: Path | None = N
         traces="traces" in send,
         logs="logs" in send,
         print_logs=not _off(get("ALERTMEND_CONSOLE_LOGS")),
-        service=get("ALERTMEND_SERVICE") or get("OTEL_SERVICE_NAME") or resource.get("service.name") or project_name or "python-app",
+        service=get("ALERTMEND_SERVICE")
+        or get("OTEL_SERVICE_NAME")
+        or resource.get("service.name")
+        or project_name
+        or "python-app",
         version=get("ALERTMEND_VERSION") or resource.get("service.version") or project_version,
-        environment=get("ALERTMEND_ENV") or resource.get("deployment.environment") or resource.get("deployment.environment.name") or "production",
+        environment=get("ALERTMEND_ENV")
+        or resource.get("deployment.environment")
+        or resource.get("deployment.environment.name")
+        or "production",
         debug=bool(get("ALERTMEND_DEBUG")) and not _off(get("ALERTMEND_DEBUG")),
     )

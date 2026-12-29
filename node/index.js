@@ -8,7 +8,11 @@ const SELF = Symbol.for('alertmend.node');
 const OTEL_API = Symbol.for('opentelemetry.js.api.1');
 
 const warn = (message) => {
-  try { process.stderr.write(`[alertmend] ${message}\n`); } catch (_e) { /* nowhere to say it */ }
+  try {
+    process.stderr.write(`[alertmend] ${message}\n`);
+  } catch (_e) {
+    /* nowhere to say it */
+  }
 };
 
 /** Another tracer already in this process. Two would record every request twice. */
@@ -23,7 +27,9 @@ function load() {
   const idle = { started: false, flush: () => Promise.resolve(), setAttributes() {}, captureError() {} };
   try {
     const entry = process.argv[1];
-    const settings = readSettings(process.env, { appDir: entry ? require('path').dirname(require('path').resolve(entry)) : undefined });
+    const settings = readSettings(process.env, {
+      appDir: entry ? require('path').dirname(require('path').resolve(entry)) : undefined,
+    });
     if (!settings.ok) {
       if (settings.reason) warn(`Not started: ${settings.reason}`);
       return idle;
@@ -35,7 +41,8 @@ function load() {
     }
     const running = require('./lib/start').start(settings, warn);
     if (settings.debug) {
-      warn(`Sending ${[settings.traces && 'traces', settings.logs && 'logs'].filter(Boolean).join(' and ')} for "${settings.service}" to ${settings.url}.`);
+      const what = [settings.traces && 'traces', settings.logs && 'logs'].filter(Boolean).join(' and ');
+      warn(`Sending ${what} for "${settings.service}" to ${settings.url}.`);
     }
     return { started: true, ...running };
   } catch (e) {

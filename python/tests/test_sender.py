@@ -4,14 +4,21 @@ import json
 import os
 import time
 
+from receiver import Receiver
+
 from alertmend import _sender
 from alertmend._sender import Sender, _retry_after
-from receiver import Receiver
 
 
 def make(url, said, **options):
-    encode = lambda items: json.dumps({"resourceLogs": [{"resource": {"attributes": []}, "scopeLogs": [{"scope": {"name": "t"}, "logRecords": [{"severityText": "INFO", "body": {"stringValue": i}, "attributes": []} for i in items]}]}]}).encode()  # noqa: E731
-    return Sender("logs", url, {"Authorization": "Bearer k"}, encode, said.append, **{"delay": 0.05, "batch": 10, **options})
+    def encode(items):
+        lines = [{"severityText": "INFO", "body": {"stringValue": i}, "attributes": []} for i in items]
+        scopes = [{"scope": {"name": "t"}, "logRecords": lines}]
+        return json.dumps({"resourceLogs": [{"resource": {"attributes": []}, "scopeLogs": scopes}]}).encode()
+
+    return Sender(
+        "logs", url, {"Authorization": "Bearer k"}, encode, said.append, **{"delay": 0.05, "batch": 10, **options}
+    )
 
 
 def wait(until, seconds=10):
@@ -160,3 +167,22 @@ def test_a_second_thread_never_starts_a_second_sender(monkeypatch):
     assert s._ensure_thread()
     assert s._ensure_thread()
     assert started == [1]
+
+
+def test_a_fork_waits_until_the_modules_are_loaded(monkeypatch):
+    r, said = Receiver(), []
+    opener = _sender._opener
+
+    def slow():
+        time.sleep(0.4)
+        return opener()
+
+    monkeypatch.setattr(_sender, "_opener", slow)
+    s = make(r.url, said)
+    s.put("a")
+    wait(lambda: s._loading)
+    s.before_fork()
+    assert s._http is not None
+    assert s.flush(5)
+    assert r.lines("a")
+    r.close()

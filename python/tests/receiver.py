@@ -57,14 +57,42 @@ class Receiver:
                 resource = _attributes(rs["resource"]["attributes"])
                 for ss in rs["scopeSpans"]:
                     for s in ss["spans"]:
-                        events = [SimpleNamespace(name=e["name"], attributes=_attributes(e["attributes"])) for e in s.get("events", [])]
-                        self.spans.append(SimpleNamespace(resource=resource, scope=ss["scope"]["name"], name=s["name"], kind=s["kind"], trace=s["traceId"], id=s["spanId"], parent=s.get("parentSpanId", ""), attributes=_attributes(s["attributes"]), events=events, error=s.get("status", {}).get("code") == 2))
+                        events = [
+                            SimpleNamespace(name=e["name"], attributes=_attributes(e["attributes"]))
+                            for e in s.get("events", [])
+                        ]
+                        self.spans.append(
+                            SimpleNamespace(
+                                resource=resource,
+                                scope=ss["scope"]["name"],
+                                name=s["name"],
+                                kind=s["kind"],
+                                trace=s["traceId"],
+                                id=s["spanId"],
+                                parent=s.get("parentSpanId", ""),
+                                ms=(int(s["endTimeUnixNano"]) - int(s["startTimeUnixNano"])) // 1_000_000,
+                                attributes=_attributes(s["attributes"]),
+                                events=events,
+                                error=s.get("status", {}).get("code") == 2,
+                                message=s.get("status", {}).get("message", ""),
+                            )
+                        )
         else:
             for rl in data["resourceLogs"]:
                 resource = _attributes(rl["resource"]["attributes"])
                 for sl in rl["scopeLogs"]:
                     for r in sl["logRecords"]:
-                        self.logs.append(SimpleNamespace(time=int(r.get("timeUnixNano", 0)), resource=resource, scope=sl["scope"]["name"], level=r["severityText"], body=r["body"]["stringValue"], attributes=_attributes(r["attributes"]), trace=r.get("traceId", "")))
+                        self.logs.append(
+                            SimpleNamespace(
+                                time=int(r.get("timeUnixNano", 0)),
+                                resource=resource,
+                                scope=sl["scope"]["name"],
+                                level=r["severityText"],
+                                body=r["body"]["stringValue"],
+                                attributes=_attributes(r["attributes"]),
+                                trace=r.get("traceId", ""),
+                            )
+                        )
 
     def requests(self):
         """The spans of requests that came in."""

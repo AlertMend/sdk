@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  # Security updates only: the OpenTelemetry packages stay on the last line that runs on Node 18 and 20.
+  - package-ecosystem: npm
+    directory: /node
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0

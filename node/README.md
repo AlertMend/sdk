@@ -1,12 +1,14 @@
 # @alertmend/node
 
 Sends traces, logs and crashes from a Node.js app to AlertMend. No code changes needed.
-Built on OpenTelemetry. Needs Node 18.19, 20.6 or later.
+Built on OpenTelemetry. Needs Node 18.19, 20.6 or later. Tested on Linux and macOS, not on Windows yet.
+
+> **Beta.** Not on npm yet: until it is, [install from source](https://github.com/AlertMend/sdk#install-from-source).
 
 ## Set up
 
 ```
-npm install @alertmend/node
+npm install @alertmend/node@beta
 ```
 
 Set these where your app runs. AlertMend shows both values when you connect an app.
@@ -42,6 +44,19 @@ It has to come before every other `require`. Only loading a `.env` file may come
 - Log lines from `console`, winston, pino and bunyan, tied to the request that wrote them
 - Crashes, with the stack trace and the last requests and log lines before them
 
+HTTP bodies are not recorded. There is **no redaction yet**: log lines, URLs and database statements are sent as they
+are. Keep secrets and personal data out of them, or turn off a part with `ALERTMEND_SEND`.
+
+Recorded libraries:
+
+| Kind | Libraries |
+|---|---|
+| Servers | http, Express, Koa, hapi, Restify, Connect, NestJS, GraphQL, gRPC, Socket.IO |
+| Outgoing calls | http, https, fetch (undici), gRPC, AWS SDK, OpenAI |
+| Databases and caches | PostgreSQL (pg), MySQL (mysql, mysql2), MongoDB, Mongoose, Redis (redis, ioredis), Knex, SQL Server (tedious), Oracle, Cassandra, Memcached |
+| Queues | Kafka (kafkajs), RabbitMQ (amqplib) |
+| Logs | console, winston, pino, bunyan |
+
 ## Settings
 
 | Setting | What it does | Default |
@@ -72,8 +87,9 @@ await flush();                                // before calling process.exit()
 
 ## Good to know
 
-- It never stops or changes your app. If something is wrong, it prints one line starting with `[alertmend]` and stays off.
+- It is built never to stop or change your app. If something is wrong, it prints one line starting with `[alertmend]` and stays off.
 - It stays off when OpenTelemetry or Datadog is already running in the app.
+- Calls to OpenAI are recorded with their model, tokens (also those from its cache), errors and how long a streamed answer took to begin, for versions 4.19 to 7 of its library. Questions and answers are left out unless you set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`.
 - An app that is killed from outside (out of memory, `kill -9`) loses its last 5 seconds of traces and last second of logs.
 - Importing it inside an ES module app records requests without route names. Use the start command there.
 - Bundled apps (webpack, esbuild) need their libraries left out of the bundle to be recorded.

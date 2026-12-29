@@ -15,23 +15,41 @@ const WAIT_MS = 3000;
 // What the sender needs to reach AlertMend from a locked-down network, and nothing else: no
 // NODE_OPTIONS, so the child cannot load this package again.
 const NETWORK_ENV = [
-  'HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'NO_PROXY', 'no_proxy',
-  'NODE_EXTRA_CA_CERTS', 'NODE_USE_ENV_PROXY', 'NODE_USE_SYSTEM_CA', 'SSL_CERT_FILE', 'SSL_CERT_DIR',
-  'SystemRoot', 'SYSTEMROOT', 'PATH', 'TMPDIR', 'TEMP', 'TMP',
+  'HTTPS_PROXY',
+  'https_proxy',
+  'HTTP_PROXY',
+  'http_proxy',
+  'NO_PROXY',
+  'no_proxy',
+  'NODE_EXTRA_CA_CERTS',
+  'NODE_USE_ENV_PROXY',
+  'NODE_USE_SYSTEM_CA',
+  'SSL_CERT_FILE',
+  'SSL_CERT_DIR',
+  'SystemRoot',
+  'SYSTEMROOT',
+  'PATH',
+  'TMPDIR',
+  'TEMP',
+  'TMP',
 ];
 
 function networkEnv(env) {
   const out = {};
   for (const name of NETWORK_ENV) if (typeof env[name] === 'string') out[name] = env[name];
   // Node 22.21, 24.5 and later then send through the proxy; older versions ignore it.
-  if (out.HTTPS_PROXY || out.https_proxy || out.HTTP_PROXY || out.http_proxy) out.NODE_USE_ENV_PROXY = out.NODE_USE_ENV_PROXY || '1';
+  if (out.HTTPS_PROXY || out.https_proxy || out.HTTP_PROXY || out.http_proxy)
+    out.NODE_USE_ENV_PROXY = out.NODE_USE_ENV_PROXY || '1';
   return out;
 }
 // The newest ones, so a full queue cannot outlast WAIT_MS.
 const MAX_ITEMS = 4096;
 
 function report(logger, err, origin) {
-  const e = err instanceof Error ? err : new Error(typeof err === 'string' ? err : 'The app stopped on a value that is not an Error');
+  const e =
+    err instanceof Error
+      ? err
+      : new Error(typeof err === 'string' ? err : 'The app stopped on a value that is not an Error');
   logger.emit({
     severityNumber: SeverityNumber.FATAL,
     severityText: 'FATAL',
@@ -65,7 +83,9 @@ function watchCrashes({ headers, logger, queues }) {
       });
       // An app that handles the error itself keeps running: do not send these a second time.
       if (sent.status === 0) for (const q of full) q.processor[q.field] = [];
-    } catch (_e) { /* the app is ending anyway */ }
+    } catch (_e) {
+      /* the app is ending anyway */
+    }
   };
   process.on('uncaughtExceptionMonitor', onCrash);
 }
