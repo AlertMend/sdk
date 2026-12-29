@@ -3,7 +3,7 @@
 Sends traces, logs and crashes from a Node.js app to AlertMend. No code changes needed.
 Built on OpenTelemetry. Needs Node 18.19, 20.6 or later. Tested on Linux and macOS, not on Windows yet.
 
-> **Beta.** Not on npm yet: until it is, [install from source](https://github.com/AlertMend/sdk#install-from-source).
+> **Beta.** Settings and behaviour may still change before 1.0. See the [changelog](https://github.com/AlertMend/sdk/blob/main/CHANGELOG.md).
 
 ## Set up
 

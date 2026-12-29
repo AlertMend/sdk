@@ -3,12 +3,12 @@
 Sends traces, logs and crashes from a Python app to AlertMend. No code changes needed.
 Built on OpenTelemetry. Needs Python 3.10 or later. Tested on Linux and macOS, not on Windows yet.
 
-> **Beta.** Not on PyPI yet: until it is, [install from source](https://github.com/AlertMend/sdk#install-from-source).
+> **Beta.** Settings and behaviour may still change before 1.0. See the [changelog](https://github.com/AlertMend/sdk/blob/main/CHANGELOG.md).
 
 ## Set up
 
 ```
-pip install --pre alertmend
+pip install alertmend
 ```
 
 Set these where your app runs. AlertMend shows both values when you connect an app.
@@ -71,7 +71,7 @@ Odoo installed on the server, as a systemd service. Python packages go in a fold
 
 ```
 python3 -m venv --system-site-packages /opt/alertmend-python
-/opt/alertmend-python/bin/pip install --pre alertmend
+/opt/alertmend-python/bin/pip install alertmend
 ```
 
 Put the two settings in `/etc/odoo/alertmend.env`, readable by root only. Then run `systemctl edit odoo` and add
@@ -89,7 +89,7 @@ Odoo in Docker. Build an image on top of the one you use, and give it the two se
 ```
 FROM odoo:18
 USER root
-RUN PIP_BREAK_SYSTEM_PACKAGES=1 pip install --no-cache-dir --pre alertmend
+RUN PIP_BREAK_SYSTEM_PACKAGES=1 pip install --no-cache-dir alertmend
 USER odoo
 ENTRYPOINT ["alertmend-run", "/entrypoint.sh"]
 CMD ["odoo"]

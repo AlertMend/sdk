@@ -14,7 +14,6 @@ Built on [OpenTelemetry](https://opentelemetry.io).
 Both are tested on Linux and macOS. Windows is not tested yet.
 
 > **Beta.** Settings and behaviour may still change before 1.0. See the [changelog](CHANGELOG.md).
-> The packages are not on npm and PyPI yet. Until they are, [install from source](#install-from-source).
 
 ## Quick start
 
@@ -35,7 +34,7 @@ node --import @alertmend/node app.js
 **Python**
 
 ```sh
-pip install --pre alertmend
+pip install alertmend
 alertmend-run python app.py
 ```
 
