@@ -19,4 +19,7 @@ work = threading.Thread(
     target=run_simple, args=("127.0.0.1", int(sys.argv[1]), getattr(odoo.http, "router", odoo.http).root), daemon=True
 )
 work.start()
-work.join()
+# Not one long wait: on Linux, Python can miss a signal that arrives just as another thread starts, until the main
+# thread wakes up.
+while work.is_alive():
+    work.join(0.5)

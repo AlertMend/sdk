@@ -31,16 +31,12 @@ jobs:
       - run: uvx ruff@0.17.8 format --check python
 
   node:
-    name: Node ${{ matrix.node }} on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
         node: [18, 20, 22, 24]
-        include:
-          - os: macos-latest
-            node: 24
     defaults:
       run:
         working-directory: node
@@ -56,16 +52,12 @@ jobs:
       - run: npm pack --dry-run
 
   python:
-    name: Python ${{ matrix.python }} on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
         python: ['3.10', '3.11', '3.12', '3.13', '3.14']
-        include:
-          - os: macos-latest
-            python: '3.13'
     defaults:
       run:
         working-directory: python

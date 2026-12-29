@@ -134,7 +134,7 @@ alertmend.flush()  # before calling os._exit()
 - It stays off when OpenTelemetry or Datadog is already running in the app.
 - Log lines your app does not show, because of its log level, are not sent.
 - `print()` to stderr is sent as an error. Text written with `sys.stdout.write()` is not sent.
-- When the app is told to stop (SIGTERM), it first sends what is left, for 1.5 seconds at most.
+- When the app is told to stop (SIGTERM), it first sends what is left, for 1.5 seconds at most. It uses a Python signal handler for this, unless your app has its own. Python runs signal handlers in the main thread, so the app stops once its main thread is free to run.
 - An app that is killed from outside (out of memory, `kill -9`) loses its last 5 seconds of traces and last second of logs.
 - Past 100 times in one request, the same database query is added up into one step, such as "SELECT, 1,050 more times".
 - Not recorded yet: Oracle and ODBC databases, and sqlite3 queries that do not use a cursor.

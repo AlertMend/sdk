@@ -1,0 +1,40 @@
+# Apart from CI, because GitHub sometimes has no macOS machine free and then cancels the job.
+name: macOS
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: Node 24
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: node/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  python:
+    name: Python 3.13
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - run: uv run --group test -p 3.13 pytest -q -n 4

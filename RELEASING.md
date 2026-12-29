@@ -29,5 +29,5 @@ there makes a publish by hand fail.
 ## Each release
 
 1. Set the version in `node/package.json` (for example `0.1.0-beta.2`) and `python/pyproject.toml` (`0.1.0b2`), and add a CHANGELOG entry.
-2. Commit, then push a tag that matches the npm version: `git tag v0.1.0-beta.2 && git push origin v0.1.0-beta.2`.
+2. Commit and push, and check that the CI and macOS runs are green. A release waits for the CI tests, not for macOS. Then push a tag that matches the npm version: `git tag v0.1.0-beta.2 && git push origin v0.1.0-beta.2`.
 3. The workflow runs the tests, then publishes to npm (versions with `-` go under the `beta` tag) and PyPI.
